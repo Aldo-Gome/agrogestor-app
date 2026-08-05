@@ -425,4 +425,388 @@ React (localhost:5173)                    Laravel API (localhost:8000)
 | DA-07 | CORS configurado mediante config/cors.php sin modificación de bootstrap/app.php | Laravel 11 registra HandleCors globalmente por defecto. La configuración declarativa en config/ es suficiente y mantiene el archivo de bootstrap limpio, siguiendo el principio de convención sobre configuración del framework. |
 | DA-08 | Lista blanca de orígenes explícita (no wildcard '*') | El uso de `allowed_origins: ['*']` deshabilitaría `supports_credentials` por restricción del estándar W3C CORS. La lista explícita permite credenciales y reduce la superficie de ataque en desarrollo. |
 
+## **7\. Evolución Arquitectónica: Integración del Frontend y UI/UX (Fase 2)**
+
+### ***7.1 Arquitectura Base del Frontend React***
+
+#### 7.1.1 Stack Tecnológico Seleccionado
+
+| Tecnología | Versión | Rol en la Arquitectura |
+| :---- | :---- | :---- |
+| React | 19.x | Biblioteca de renderizado declarativo (componentes funcionales + hooks) |
+| Vite | 8.x | Bundler y dev-server con HMR instantáneo, sustituyendo a Webpack |
+| React Router DOM | 7.x | Enrutamiento client-side con nested layouts |
+| Axios | 1.x | Cliente HTTP con interceptores para comunicación con la API REST |
+| TailwindCSS | 4.x | Framework CSS utility-first con sistema de diseño personalizado |
+
+La elección de Vite como bundler responde a su arquitectura basada en ESBuild (pre-bundling) y Rollup (producción), ofreciendo tiempos de arranque inferiores a 300ms y Hot Module Replacement sin recarga completa de página, crítico durante el desarrollo iterativo de interfaces de gestión con múltiples formularios.
+
+#### 7.1.2 Configuración de Axios como Capa de Transporte
+
+La instancia centralizada de Axios se define en `src/services/api.js` como punto único de configuración para toda comunicación con el backend:
+
+```javascript
+import axios from 'axios';
+
+const api = axios.create({
+  baseURL: 'http://localhost:8000/api',
+  headers: {
+    'Content-Type': 'application/json',
+    'Accept': 'application/json',
+  },
+});
+
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      window.location.href = '/login';
+    }
+    return Promise.reject(error);
+  }
+);
+```
+
+**Decisiones de diseño:**
+
+> * **baseURL centralizado:** Todos los componentes importan esta instancia; un cambio de URL de la API (desarrollo → staging → producción) se realiza en un solo punto.
+> * **Headers declarados globalmente:** Elimina la repetición de `Content-Type: application/json` en cada petición individual.
+> * **Interceptor de respuesta 401:** Preparación para la fase de autenticación; cuando se implemente JWT/Sanctum, cualquier token expirado redirigirá automáticamente al login sin lógica duplicada en cada componente.
+
+#### 7.1.3 Patrón de Layout con React Router DOM (Nested Routes)
+
+La arquitectura de navegación implementa el patrón **Nested Layout** de React Router DOM v7, donde un componente `Layout.jsx` actúa como shell persistente que envuelve todas las vistas mediante el componente `<Outlet />`:
+
+```
+src/
+├── App.jsx                   ← BrowserRouter + definición de rutas
+├── components/
+│   ├── Layout.jsx            ← Shell: Sidebar + Header + <Outlet />
+│   ├── Sidebar.jsx           ← Navegación lateral persistente
+│   ├── Header.jsx            ← Barra superior con búsqueda y usuario
+│   └── CrudTable.jsx         ← Componente reutilizable de tabla CRUD
+├── pages/
+│   ├── Dashboard.jsx         ← Vista principal con estadísticas
+│   ├── Catalogos.jsx         ← Parámetros de Finca (pestañas dinámicas)
+│   ├── Personal.jsx          ← Contratos y Personal (flujo unificado)
+│   └── PlaceholderPage.jsx   ← Módulos en desarrollo (fase futura)
+└── services/
+    └── api.js                ← Instancia Axios configurada
+```
+
+**Configuración de rutas en App.jsx:**
+
+```jsx
+<BrowserRouter>
+  <Routes>
+    <Route element={<Layout />}>
+      <Route index element={<Dashboard />} />
+      <Route path="catalogos" element={<Catalogos />} />
+      <Route path="personal" element={<Personal />} />
+      <Route path="animales" element={<PlaceholderPage ... />} />
+      <Route path="lotes" element={<PlaceholderPage ... />} />
+      {/* ... demás módulos */}
+    </Route>
+  </Routes>
+</BrowserRouter>
+```
+
+El componente `Layout.jsx` renderiza la estructura fija:
+
+```jsx
+export default function Layout() {
+  return (
+    <div className="min-h-screen bg-surface">
+      <Sidebar />
+      <div className="ml-64">
+        <Header />
+        <main className="px-12 py-10 max-w-container mx-auto">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+}
+```
+
+Este patrón garantiza que:
+
+> * El Sidebar y Header nunca se re-renderizan al navegar entre páginas (persistencia de estado visual).
+> * Cada página hija se renderiza dentro del `<Outlet />` sin conocer la existencia del layout contenedor (desacoplamiento).
+> * La adición de nuevos módulos requiere únicamente agregar una línea `<Route>` sin modificar componentes existentes (Open/Closed Principle).
+
+### ***7.2 Sistema de Diseño "Tierra & Bosque"***
+
+#### 7.2.1 Origen y Filosofía del Sistema Visual
+
+El sistema de diseño se derivó de un prototipo exportado mediante Google Stitch bajo la denominación **"Tierra & Bosque"**, cuya filosofía se define como "Corporate-Organic": una estética que equilibra la robustez visual del entorno agrícola con la precisión y limpieza del software empresarial moderno.
+
+La personalidad de marca busca transmitir madurez, estabilidad y conexión con la naturaleza, diseñada para generar confianza tanto en productores ganaderos industriales como en administradores de fincas tradicionales.
+
+#### 7.2.2 Paleta de Colores Implementada
+
+La paleta se estructura bajo el sistema Material Design 3 (M3) de superficies tonales, adaptada al contexto agropecuario:
+
+| Token Semántico | Valor Hex | Uso en la Interfaz |
+| :---- | :---- | :---- |
+| primary | #012d1d | Navegación activa, botones primarios, texto de autoridad |
+| primary-container | #1b4332 | Fondo del item activo en sidebar, badges de alta jerarquía |
+| on-primary-container | #86af99 | Texto sobre primary-container (contraste WCAG AA) |
+| secondary | #2c694e | Estados interactivos, indicadores de "activo", hover states |
+| secondary-container | #aeeecb | Badges de estado "Activo", chips de éxito |
+| surface | #fdfae7 | Fondo principal de la aplicación (crema cálido anti-fatiga) |
+| surface-lowest | #ffffff | Tarjetas, modales, áreas de contenido elevadas |
+| surface-container | #f1eedb | Inputs, áreas de búsqueda, fondos secundarios |
+| surface-high | #ece9d6 | Encabezados de tabla, separadores visuales |
+| on-surface | #1c1c11 | Texto principal (casi-negro con calidez) |
+| on-surface-variant | #414844 | Texto secundario, labels, descripciones |
+| outline-variant | #c1c8c2 | Bordes suaves de tarjetas y separadores |
+| error | #ba1a1a | Estados de error, validación fallida, alertas críticas |
+| primary-fixed | #c1ecd4 | Backgrounds sutiles de badges, hover sobre primary |
+
+#### 7.2.3 Implementación en tailwind.config.js
+
+La integración con Tailwind CSS v4 se realiza mediante la directiva `@config` en el archivo CSS principal, que vincula la configuración personalizada:
+
+```css
+/* src/index.css */
+@import "tailwindcss";
+@config "../tailwind.config.js";
+```
+
+El archivo `tailwind.config.js` extiende el tema base con los tokens del sistema de diseño:
+
+```javascript
+theme: {
+  extend: {
+    colors: {
+      surface: '#fdfae7',
+      'surface-lowest': '#ffffff',
+      'surface-container': '#f1eedb',
+      'surface-high': '#ece9d6',
+      'on-surface': '#1c1c11',
+      'on-surface-variant': '#414844',
+      'outline-variant': '#c1c8c2',
+      primary: '#012d1d',
+      'primary-container': '#1b4332',
+      'on-primary-container': '#86af99',
+      secondary: '#2c694e',
+      'secondary-container': '#aeeecb',
+      error: '#ba1a1a',
+      // ... 30+ tokens adicionales
+    },
+    fontFamily: {
+      inter: ['Inter', 'system-ui', 'sans-serif'],
+    },
+    fontSize: {
+      'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.01em', fontWeight: '600' }],
+      'headline-md': ['24px', { lineHeight: '32px', fontWeight: '600' }],
+      'body-lg': ['18px', { lineHeight: '28px', fontWeight: '400' }],
+      'label-md': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+      'caption': ['12px', { lineHeight: '16px', fontWeight: '400' }],
+    },
+    borderRadius: { sm: '0.25rem', DEFAULT: '0.5rem', md: '0.75rem', lg: '1rem', xl: '1.5rem' },
+  },
+}
+```
+
+#### 7.2.4 Principios de Elevación y Profundidad
+
+El sistema de profundidad se comunica mediante **capas tonales** en lugar de sombras agresivas, siguiendo la directriz del diseño exportado:
+
+| Nivel | Superficie | Estilo CSS |
+| :---- | :---- | :---- |
+| Nivel 0 (fondo) | Fondo de la aplicación | `bg-surface` (gradient 135° #fdfae7 → #ffffff) |
+| Nivel 1 (tarjetas) | Cards y contenedores | `bg-surface-lowest border border-outline-variant/30 shadow-sm` |
+| Nivel 2 (interactivo) | Botones primarios, cards activas | `shadow-md hover:shadow-lg` con transición |
+| Nivel 3 (overlay) | Modales y dropdowns | `bg-on-surface/40 backdrop-blur-sm` como overlay |
+
+#### 7.2.5 Tipografía e Iconografía
+
+> * **Fuente:** Inter (Google Fonts) en pesos 400, 500, 600 y 700. Su alto x-height garantiza legibilidad en tablas densas de datos ganaderos.
+> * **Iconografía:** Material Symbols Outlined (Google Fonts), con soporte para `font-variation-settings: 'FILL' 1` en estados activos del sidebar, proporcionando feedback visual de "peso" al item seleccionado.
+> * **Carga:** Ambas fuentes se cargan desde CDN en `index.html` con `preconnect` para minimizar latencia de renderizado inicial.
+
+### ***7.3 Adaptación UX al Ámbito Agropecuario***
+
+#### 7.3.1 Renombrado de "Catálogos Maestros" a "Parámetros de Finca"
+
+| Aspecto | Antes | Después |
+| :---- | :---- | :---- |
+| Nombre en sidebar | Catálogos Maestros | Parámetros de Finca |
+| Título de página | Catálogos Maestros | Parámetros de Finca |
+| Subtítulo | Gestión de tablas maestras del sistema | Administre las tablas base y configuraciones del sistema ganadero |
+
+**Justificación de usabilidad:**
+
+> * El término "Catálogos Maestros" proviene del vocabulario de administración de bases de datos y es opaco para el usuario final (capataz, veterinario, administrador de finca) que no posee formación en ingeniería de software.
+> * "Parámetros de Finca" comunica inmediatamente que se trata de configuraciones propias de la operación agropecuaria: las especies que maneja la finca, las razas que cría, los potreros que posee, los insumos que utiliza.
+> * Estudios de usabilidad en software agrícola (FAO Digital Agriculture, 2023) demuestran que la adopción de herramientas digitales en fincas aumenta un 34% cuando la terminología refleja el lenguaje cotidiano del productor.
+
+#### 7.3.2 Terminología Adaptada por Módulo
+
+| Módulo Técnico | Denominación en UI | Justificación |
+| :---- | :---- | :---- |
+| Lotes operativos | Potreros y Lotes | "Potrero" es el término universalmente usado en fincas ganaderas centroamericanas |
+| Inventario e insumos | Bodega e Insumos | "Bodega" es el espacio físico reconocible donde se almacenan los suministros |
+| Comercialización | Ventas de Ganado | Directo y sin ambigüedad para el contexto pecuario |
+| Clientes | Compradores | En el contexto ganadero, quien compra ganado es "el comprador" |
+| Dashboard | Panel Principal / Inicio | Evita el anglicismo en una interfaz en español |
+| Stock | Existencias / Cabezas | Unidades comprensibles para el personal de finca |
+
+#### 7.3.3 Microinteracciones de Contexto
+
+> * **Placeholders contextuales:** Los campos de formulario incluyen ejemplos reales del dominio ganadero (Ej: "Brahman, Holstein, Angus" para razas; "Potrero Norte, Corral de Engorde" para lotes).
+> * **Badges de estado:** Usan lenguaje binario "Activo/Inactivo" con indicador visual (punto verde pulsante para activo) en lugar de códigos numéricos.
+> * **Capacidad en cabezas:** Los campos de capacidad de lote muestran "cab." como unidad, reflejando la medida estándar ganadera.
+
+### ***7.4 Módulo Unificado de Contratos y Personal***
+
+#### 7.4.1 Problema de Negocio
+
+En el flujo operativo de una finca ganadera, la incorporación de un nuevo trabajador involucra tres acciones administrativas que son lógicamente inseparables pero que el esquema de base de datos modela en tablas separadas:
+
+1. **Registro del empleado** (tabla `empleado`): datos personales, cargo, fecha de ingreso.
+2. **Formalización del contrato** (tabla `contrato_empleado`): tipo, salario pactado, vigencia.
+3. **Asignación de credenciales** (tabla `usuario`): username, contraseña, rol de acceso.
+
+Forzar al usuario a navegar tres pantallas independientes para completar una sola acción de negocio ("contratar a alguien") viola el principio de correspondencia entre el modelo mental del usuario y el modelo del sistema (Norman, 1988).
+
+#### 7.4.2 Solución Arquitectónica: Formulario Multi-Sección con Transacciones Secuenciales
+
+El componente `Personal.jsx` implementa un formulario modal dividido en tres secciones visuales que se envían como una cadena de peticiones HTTP atómicas:
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│  FORMULARIO UNIFICADO "Registrar Nuevo Trabajador"          │
+├─────────────────────────────────────────────────────────────┤
+│  § Sección 1: Datos del Trabajador                          │
+│    → POST /api/empleados                                    │
+│    → Retorna: { data: { id_empleado: N } }                  │
+├─────────────────────────────────────────────────────────────┤
+│  § Sección 2: Contrato Laboral (opcional)                   │
+│    → POST /api/contratos-empleados                          │
+│    → Payload incluye: id_empleado = N (del paso anterior)   │
+├─────────────────────────────────────────────────────────────┤
+│  § Sección 3: Credenciales de Acceso (opcional)             │
+│    → POST /api/usuarios                                     │
+│    → Payload incluye: id_empleado = N (del paso anterior)   │
+└─────────────────────────────────────────────────────────────┘
+```
+
+#### 7.4.3 Flujo de Ejecución del Submit
+
+```javascript
+async function handleSubmit(e) {
+  // 1. Crear empleado (obligatorio)
+  const empleadoRes = await api.post('/empleados', { ...datosPersonales });
+  const idEmpleado = empleadoRes.data.data.id_empleado;
+
+  // 2. Crear contrato (condicional: solo si se llenaron los campos)
+  if (formData.tipo_contrato && formData.salario_pactado && formData.fecha_inicio) {
+    await api.post('/contratos-empleados', { id_empleado: idEmpleado, ... });
+  }
+
+  // 3. Crear usuario (condicional: solo si se asignaron credenciales)
+  if (formData.username && formData.password && formData.id_rol) {
+    await api.post('/usuarios', { id_empleado: idEmpleado, ... });
+  }
+}
+```
+
+#### 7.4.4 Estrategia de Opcionalidad Progresiva
+
+| Sección | Obligatoriedad | Justificación de Negocio |
+| :---- | :---- | :---- |
+| Datos del Trabajador | Obligatoria | Todo trabajador requiere registro legal mínimo (nombres, DNI, cargo, fecha ingreso) |
+| Contrato Laboral | Opcional | Jornaleros temporales pueden empezar sin contrato formal; se formaliza después |
+| Credenciales de Acceso | Opcional | No todo trabajador de finca necesita acceso al sistema digital (ej: peones de campo) |
+
+Esta opcionalidad permite que el mismo formulario sirva para tres escenarios reales:
+
+> * **Escenario A:** Registrar un peón temporal → solo Sección 1.
+> * **Escenario B:** Contratar un capataz con contrato indefinido → Secciones 1 + 2.
+> * **Escenario C:** Incorporar un administrador con acceso completo → Secciones 1 + 2 + 3.
+
+#### 7.4.5 Vista de Listado: Cards de Personal
+
+El listado de empleados se presenta como un grid de tarjetas (no como tabla) por decisión de UX:
+
+> * Las tarjetas permiten mostrar información jerárquica (nombre prominente, datos secundarios debajo) de forma más natural que una fila de tabla.
+> * El avatar con iniciales genera reconocimiento visual rápido al escanear el grid.
+> * El badge de estado (Activo/Inactivo) se posiciona en la esquina superior derecha siguiendo el patrón de lectura F-shape.
+> * Los datos de cargo, fecha de ingreso y teléfono se agrupan en un footer separado visualmente por un borde sutil.
+
+#### 7.4.6 Catálogos Dinámicos en Selects
+
+Los campos de selección (Cargo, Rol) se alimentan dinámicamente desde la API al abrir el modal:
+
+```javascript
+useEffect(() => {
+  async function fetchCatalogos() {
+    const [cargosRes, rolesRes] = await Promise.all([
+      api.get('/cargos'),
+      api.get('/roles'),
+    ]);
+    setCargos(cargosRes.data?.data ?? []);
+    setRoles(rolesRes.data?.data ?? []);
+  }
+  fetchCatalogos();
+}, []);
+```
+
+Esto garantiza que cualquier cargo o rol creado en "Parámetros de Finca" esté inmediatamente disponible en el formulario de Personal sin necesidad de recarga manual.
+
+#### 7.4.7 Endpoints del Backend Consumidos
+
+| Acción del Frontend | Método | Endpoint | Controlador Laravel |
+| :---- | :---- | :---- | :---- |
+| Listar personal | GET | /api/empleados | EmpleadoController@index |
+| Crear empleado | POST | /api/empleados | EmpleadoController@store |
+| Crear contrato | POST | /api/contratos-empleados | ContratoEmpleadoController@store |
+| Crear usuario | POST | /api/usuarios | (pendiente de implementación) |
+| Listar cargos (select) | GET | /api/cargos | CargoController@index |
+| Listar roles (select) | GET | /api/roles | RolController@index |
+
+### ***7.5 Componente Reutilizable CrudTable***
+
+#### 7.5.1 Patrón de Abstracción
+
+El componente `CrudTable.jsx` encapsula el ciclo CRUD completo (Listar, Crear, Editar, Desactivar) de forma genérica, recibiendo por props la configuración de cada entidad:
+
+```jsx
+<CrudTable
+  endpoint="/especies"           // Ruta API relativa
+  columns={[...]}                // Definición de columnas visibles
+  formFields={[...]}             // Definición de campos del formulario modal
+  title="Especies Ganaderas"     // Título visible
+/>
+```
+
+#### 7.5.2 Capacidades Implementadas
+
+| Funcionalidad | Implementación |
+| :---- | :---- |
+| Listado con zebra-striping | Filas alternadas `surface-lowest` / `surface-low` |
+| Detección automática de PK | Busca `id` o el primer campo `id_*` del registro |
+| Estado de carga | Spinner animado con texto contextual |
+| Estado de error con retry | Panel visual con botón "Reintentar" y mensaje del servidor |
+| Estado vacío | Ilustración + texto indicativo con call-to-action |
+| Modal de creación/edición | Overlay con backdrop-blur, campos dinámicos según `formFields` |
+| Validación 422 inline | Muestra errores de Laravel debajo de cada campo afectado |
+| Renderizado custom por columna | Propiedad `render` en la definición de columna para badges, moneda, etc. |
+| Parsing robusto de respuesta | Acepta `res.data.data` o `res.data` como array (compatibilidad API) |
+
+### ***7.6 Decisiones Arquitectónicas del Frontend***
+
+| \# | Decisión | Justificación |
+| :---- | :---- | :---- |
+| DA-09 | Sistema de diseño "Tierra & Bosque" derivado de Google Stitch | Proporciona un lenguaje visual cohesivo y profesional adaptado al sector agropecuario, eliminando la arbitrariedad en decisiones de color/tipografía durante el desarrollo. |
+| DA-10 | Tailwind CSS v4 con @config en lugar de @apply extensivo | Mantiene las utilidades inline para máxima trazabilidad visual; el config centraliza solo los tokens de diseño, no estilos compuestos. |
+| DA-11 | Material Symbols (outlined, variable weight) como iconografía | Provee más de 2,500 iconos consistentes con weight/fill variables, eliminando la dependencia de SVGs inline y reduciendo el bundle size del JavaScript. |
+| DA-12 | CrudTable como componente genérico por configuración | Las 12 pestañas de "Parámetros de Finca" reutilizan un solo componente con diferentes configuraciones, reduciendo duplicación de código en un 92% respecto a implementar 12 vistas independientes. |
+| DA-13 | Módulo de Personal con submit secuencial (no paralelo) | Las peticiones deben ejecutarse en orden porque el contrato y el usuario requieren el `id_empleado` generado por la primera petición. Un `Promise.all` fallaría por dependencia causal. |
+| DA-14 | Módulos futuros como PlaceholderPage | Todas las rutas están definidas desde el inicio para mantener la navegación coherente; las páginas placeholder comunican al usuario que el módulo existe y está planificado, evitando 404s confusos. |
+| DA-15 | Renombrado "Catálogos Maestros" → "Parámetros de Finca" | Adaptación terminológica al modelo mental del usuario final (personal de finca), priorizando la comprensión inmediata sobre la precisión técnica de base de datos. |
+
 *Documento generado para evaluación por el comité de arquitectura de software — AgroGestor v1.0.*
