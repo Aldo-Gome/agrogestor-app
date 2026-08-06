@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Api\AnimalController;
 use App\Http\Controllers\Api\AnimalLoteHistorialController;
 use App\Http\Controllers\Api\BitacoraAlimentacionController;
@@ -24,6 +25,14 @@ use App\Http\Controllers\Api\TipoVentaController;
 use App\Http\Controllers\Api\UnidadMedidaController;
 use App\Http\Controllers\Api\VentaController;
 use Illuminate\Support\Facades\Route;
+
+// ─── Autenticación ─────────────────────────────────────────────────────────
+Route::post('/login', [AuthController::class, 'login']);
+
+Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout']);
+    Route::get('/me', [AuthController::class, 'me']);
+});
 
 // ─── Módulo 1: Autenticación, Roles y Personal ─────────────────────────────
 Route::apiResource('roles', RolController::class);

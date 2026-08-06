@@ -1,4 +1,7 @@
-import { NavLink } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import api from '../services/api';
+import logoImg from '../assets/agrogestor-logo.png';
 
 const navigation = [
   { name: 'Inicio', path: '/', icon: 'home' },
@@ -13,12 +16,26 @@ const navigation = [
 ];
 
 export default function Sidebar() {
+  const navigate = useNavigate();
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  async function handleLogout() {
+    setLoggingOut(true);
+    try {
+      await api.post('/logout');
+    } catch {
+      // Token may already be invalid — proceed with cleanup
+    } finally {
+      localStorage.removeItem('token');
+      localStorage.removeItem('usuario');
+      navigate('/login');
+    }
+  }
+
   return (
     <aside className="fixed inset-y-0 left-0 z-40 w-64 bg-surface-lowest border-r border-outline-variant/30 flex flex-col shadow-sm">
       <div className="px-6 flex items-center gap-4 py-7 mb-2">
-        <div className="w-11 h-11 rounded-lg bg-surface flex items-center justify-center border border-outline-variant shadow-sm">
-          <span className="material-symbols-outlined text-primary text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>agriculture</span>
-        </div>
+        <img src={logoImg} alt="AgroGestor" className="w-11 h-11 rounded-lg border border-outline-variant shadow-sm object-contain" />
         <div>
           <h1 className="text-primary font-bold text-lg tracking-wide leading-tight">AgroGestor</h1>
           <p className="text-on-surface-variant text-caption">v1.0 — Finca</p>
@@ -55,11 +72,22 @@ export default function Sidebar() {
       </nav>
 
       <div className="px-4 pt-4 pb-5 border-t border-outline-variant/40 flex items-center justify-between">
-        <button className="p-2 rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors">
-          <span className="material-symbols-outlined text-xl">settings</span>
-        </button>
-        <button className="p-2 rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors">
-          <span className="material-symbols-outlined text-xl">help</span>
+        <div className="flex items-center gap-1">
+          <button className="p-2 rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors">
+            <span className="material-symbols-outlined text-xl">settings</span>
+          </button>
+          <button className="p-2 rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors">
+            <span className="material-symbols-outlined text-xl">help</span>
+          </button>
+        </div>
+        <button
+          onClick={handleLogout}
+          disabled={loggingOut}
+          className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium text-on-surface-variant hover:text-error hover:bg-error-container/40 transition-all disabled:opacity-50"
+          title="Cerrar sesión"
+        >
+          <span className="material-symbols-outlined text-xl">logout</span>
+          <span className="hidden xl:inline">Salir</span>
         </button>
       </div>
     </aside>
