@@ -1,5 +1,7 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import Layout from './components/Layout';
+import ProtectedRoute from './components/ProtectedRoute';
+import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Catalogos from './pages/Catalogos';
 import Personal from './pages/Personal';
@@ -9,7 +11,11 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route element={<Layout />}>
+        {/* Login - full screen, outside Layout */}
+        <Route path="login" element={<Login />} />
+
+        {/* Protected app shell with Sidebar + Header */}
+        <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
           <Route index element={<Dashboard />} />
           <Route path="catalogos" element={<Catalogos />} />
           <Route path="personal" element={<Personal />} />
