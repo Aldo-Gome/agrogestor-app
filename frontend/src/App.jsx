@@ -5,6 +5,7 @@ import Catalogos from './pages/Catalogos';
 import Personal from './pages/Personal';
 import Animales from './pages/Animales';
 import Lotes from './pages/Lotes';
+import Inventario from './pages/Inventario';
 import PlaceholderPage from './pages/PlaceholderPage';
 import ProduccionLechera from './pages/ProduccionLechera';
 
@@ -18,7 +19,7 @@ export default function App() {
           <Route path="personal" element={<Personal />} />
           <Route path="animales" element={<Animales />} />
           <Route path="lotes" element={<Lotes />} />
-          <Route path="inventario" element={<PlaceholderPage title="Bodega e Insumos" description="Control de existencias en bodega, entradas, salidas y alertas de stock mínimo." />} />
+          <Route path="inventario" element={<Inventario />} />
           <Route path="alimentacion-sanidad" element={<PlaceholderPage title="Alimentación y Sanidad" description="Bitácoras de alimentación diaria, eventos sanitarios, vacunaciones y tratamientos." />} />
           <Route path="produccion-lechera" element={<ProduccionLechera />} />
           <Route path="ventas" element={<PlaceholderPage title="Ventas de Ganado" description="Registro de ventas en pie o por canal, facturación y gestión de compradores." />} />

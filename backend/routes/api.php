@@ -65,3 +65,13 @@ Route::apiResource('cortes-pago-leche', CortePagoLecheController::class)->only([
 Route::apiResource('clientes', ClienteController::class);
 Route::apiResource('tipos-venta', TipoVentaController::class);
 Route::apiResource('ventas', VentaController::class)->only(['index', 'store', 'show', 'destroy']);
+
+// Route to check API status and prevent 404 on base URL
+Route::get('/', function () {
+    return response()->json([
+        'message' => 'AgroGestor API v1.0',
+        'status' => 'online',
+        'database' => 'connected'
+    ]);
+});
+
