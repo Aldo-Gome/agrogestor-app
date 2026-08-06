@@ -40,6 +40,8 @@ Route::apiResource('animales', AnimalController::class);
 
 // ─── Módulo 3: Lotes y Trazabilidad ────────────────────────────────────────
 Route::apiResource('lotes', LoteController::class);
+Route::post('lotes/{lote}/asignar', [LoteController::class, 'asignarAnimal']);
+Route::post('lotes/{lote}/remover', [LoteController::class, 'removerAnimal']);
 Route::apiResource('animal-lote-historial', AnimalLoteHistorialController::class)->only(['index', 'store', 'show']);
 
 // ─── Módulo 4: Inventario e Insumos ────────────────────────────────────────

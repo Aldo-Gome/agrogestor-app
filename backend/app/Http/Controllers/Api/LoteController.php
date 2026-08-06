@@ -8,6 +8,8 @@ use App\Http\Requests\UpdateLoteRequest;
 use App\Models\Lote;
 use Illuminate\Http\JsonResponse;
 
+use Illuminate\Http\Request;
+
 class LoteController extends Controller
 {
     public function index(): JsonResponse
@@ -45,5 +47,56 @@ class LoteController extends Controller
         $lote->update(['estado_lote' => 'inactivo']);
 
         return response()->json(['message' => 'Lote desactivado correctamente'], 200);
+    }
+
+    public function asignarAnimal(Request $request, int $id_lote): JsonResponse
+    {
+        $request->validate([
+            'id_animal'            => 'required|integer|exists:animal,id_animal',
+            'id_empleado_registro' => 'required|integer|exists:empleado,id_empleado',
+        ]);
+
+        $id_animal = $request->input('id_animal');
+        $id_empleado_registro = $request->input('id_empleado_registro');
+
+        $registro = \App\Models\AnimalLoteHistorial::create([
+            'id_animal'            => $id_animal,
+            'id_lote'              => $id_lote,
+            'fecha_ingreso'        => now()->toDateString(),
+            'id_empleado_registro' => $id_empleado_registro,
+        ]);
+
+        return response()->json([
+            'message' => 'Animal asignado al lote correctamente',
+            'data' => $registro
+        ], 200);
+    }
+
+    public function removerAnimal(Request $request, int $id_lote): JsonResponse
+    {
+        $request->validate([
+            'id_animal' => 'required|integer|exists:animal,id_animal',
+        ]);
+
+        $id_animal = $request->input('id_animal');
+        $animal = \App\Models\Animal::findOrFail($id_animal);
+
+        if ($animal->id_lote_actual != $id_lote) {
+            return response()->json(['message' => 'El animal no pertenece a este lote'], 400);
+        }
+
+        $animal->id_lote_actual = null;
+        $animal->save();
+
+        \App\Models\AnimalLoteHistorial::where('id_animal', $id_animal)
+            ->whereNull('fecha_salida')
+            ->update([
+                'fecha_salida'  => now()->toDateString(),
+                'motivo_salida' => 'Removido del lote'
+            ]);
+
+        return response()->json([
+            'message' => 'Animal removido del lote correctamente'
+        ], 200);
     }
 }
