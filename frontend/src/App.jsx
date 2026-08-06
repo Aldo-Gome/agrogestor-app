@@ -4,6 +4,7 @@ import Dashboard from './pages/Dashboard';
 import Catalogos from './pages/Catalogos';
 import Personal from './pages/Personal';
 import PlaceholderPage from './pages/PlaceholderPage';
+import ProduccionLechera from './pages/ProduccionLechera';
 
 export default function App() {
   return (
@@ -17,7 +18,7 @@ export default function App() {
           <Route path="lotes" element={<PlaceholderPage title="Potreros y Lotes" description="Gestión de potreros, transferencias de ganado y trazabilidad de movimientos." />} />
           <Route path="inventario" element={<PlaceholderPage title="Bodega e Insumos" description="Control de existencias en bodega, entradas, salidas y alertas de stock mínimo." />} />
           <Route path="alimentacion-sanidad" element={<PlaceholderPage title="Alimentación y Sanidad" description="Bitácoras de alimentación diaria, eventos sanitarios, vacunaciones y tratamientos." />} />
-          <Route path="produccion-lechera" element={<PlaceholderPage title="Producción Lechera" description="Registro de ordeño por animal, entregas diarias y cortes de pago semanales." />} />
+          <Route path="produccion-lechera" element={<ProduccionLechera />} />
           <Route path="ventas" element={<PlaceholderPage title="Ventas de Ganado" description="Registro de ventas en pie o por canal, facturación y gestión de compradores." />} />
         </Route>
       </Routes>

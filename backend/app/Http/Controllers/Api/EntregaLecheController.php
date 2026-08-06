@@ -51,11 +51,18 @@ class EntregaLecheController extends Controller
         return response()->json(['data' => $entrega], 200);
     }
 
+    // Parche para anular una entrega de leche
     public function destroy(int $id): JsonResponse
     {
         $entrega = EntregaLeche::findOrFail($id);
-        $entrega->update(['estado' => 'anulado']);
 
+        if ($entrega->id_corte_pago_leche !== null) {
+            return response()->json([
+                'message' => 'No es posible anular una entrega que ya pertenece a un corte de pago generado.',
+            ], 422);
+        }
+
+        $entrega->update(['estado' => 'anulado']);
         return response()->json(['message' => 'Entrega de leche anulada correctamente'], 200);
     }
 }
