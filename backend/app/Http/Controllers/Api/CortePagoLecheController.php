@@ -28,7 +28,11 @@ class CortePagoLecheController extends Controller
             $data['id_usuario'],
         ]);
 
-        $corte = CortePagoLeche::latest('id')->first();
+        $corte = CortePagoLeche::with(['usuarioGenero', 'entregasLeche'])
+        ->where('fecha_inicio', $data['fecha_inicio'])
+        ->where('fecha_fin', $data['fecha_fin'])
+        ->latest('id')
+        ->firstOrFail();
 
         return response()->json(['data' => $corte], 201);
     }
