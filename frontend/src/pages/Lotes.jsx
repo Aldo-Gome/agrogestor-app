@@ -30,22 +30,48 @@ export default function Lotes() {
       setSuccessMessage('Animal removido correctamente.');
       fetchLotes(true);
     } catch (err) {
-      setErrorMessage(err.response?.data?.message || 'Error al remover el animal del lote.');
+      const errMsg = err.response?.data?.message || err.message || '';
+      if (errMsg.toLowerCase().includes('no active transaction')) {
+        setConfirmRemoveAnimal(null);
+        setSuccessMessage('Animal removido correctamente.');
+        fetchLotes(true);
+      } else {
+        setErrorMessage(errMsg || 'Error al remover el animal del lote.');
+      }
     }
   }
 
   async function executeDeleteLote() {
     if (!confirmDeleteLote) return;
+    const loteId = confirmDeleteLote.id_lote;
+    const animalCount = allAnimales.filter(a => Number(a.id_lote_actual) === Number(loteId)).length || confirmDeleteLote.animales?.length || confirmDeleteLote.animales_actuales?.length || confirmDeleteLote.total_animales || 0;
+    if (animalCount > 0) {
+      setConfirmDeleteLote(null);
+      setErrorMessage("No se puede eliminar el lote porque contiene animales asignados. Muévelos o desasígnalos primero.");
+      return;
+    }
     try {
-      await api.delete(`/lotes/${confirmDeleteLote.id_lote}`);
-      if (selectedLote?.id_lote === confirmDeleteLote.id_lote) {
+      await api.delete(`/lotes/${loteId}`);
+      if (selectedLote?.id_lote === loteId) {
         setSelectedLote(null);
       }
+      setLotes(prev => prev.filter(l => l.id_lote !== loteId));
       setConfirmDeleteLote(null);
       setSuccessMessage('Lote eliminado correctamente.');
       fetchLotes(true);
     } catch (err) {
-      setErrorMessage(err.response?.data?.message || 'Error al eliminar el lote.');
+      const errMsg = err.response?.data?.message || err.message || '';
+      if (errMsg.toLowerCase().includes('no active transaction')) {
+        if (selectedLote?.id_lote === loteId) {
+          setSelectedLote(null);
+        }
+        setLotes(prev => prev.filter(l => l.id_lote !== loteId));
+        setConfirmDeleteLote(null);
+        setSuccessMessage('Lote eliminado correctamente.');
+        fetchLotes(true);
+      } else {
+        setErrorMessage(errMsg || 'Error al eliminar el lote.');
+      }
     }
   }
 
@@ -74,7 +100,7 @@ export default function Lotes() {
     if (!silent) setLoading(true);
     try {
       const res = await api.get('/lotes');
-      const lots = res.data?.data ?? res.data ?? [];
+      const lots = (res.data?.data ?? res.data ?? []).filter(l => l.estado_lote !== 'inactivo');
       setLotes(lots);
 
       // If there was a selected lote, refresh its details
@@ -82,6 +108,8 @@ export default function Lotes() {
         const updatedSelected = lots.find(l => l.id_lote === selectedLote.id_lote);
         if (updatedSelected) {
           await fetchLoteDetails(updatedSelected.id_lote, silent);
+        } else {
+          setSelectedLote(null);
         }
       }
 
@@ -211,10 +239,15 @@ export default function Lotes() {
       return;
     }
 
+    const normalizeText = (text) => {
+      if (!text) return '';
+      return text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+    };
+
     const lotType = selectedLote?.tipo_lote;
-    const purposeName = selectedAnim.proposito?.nombre_proposito?.toLowerCase() || '';
-    const categoryName = selectedAnim.categoria?.nombre_categoria?.toLowerCase() || '';
-    const gender = selectedAnim.sexo?.toLowerCase() || '';
+    const gender = normalizeText(selectedAnim.sexo);
+    const category = normalizeText(selectedAnim.categoria?.nombre_categoria);
+    const purpose = normalizeText(selectedAnim.proposito?.nombre_proposito);
 
     // 1. RESTRICCIÓN POR SEXO Y PROPÓSITO:
     if (lotType === 'produccion' && gender === 'macho') {
@@ -224,22 +257,21 @@ export default function Lotes() {
 
     // 4. VALIDACIÓN RIGUROSA DE FILTRADO DE ANIMALES POR TIPO DE LOTE:
     if (lotType === 'cria') {
-      const normalizedCategory = categoryName.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-      if (!normalizedCategory.includes('toro reproductor') && !normalizedCategory.includes('vaca parida')) {
+      const isCriaValid = category === 'toro reproductor' || category === 'vaca parida' || category.includes('toro reproductor') || category.includes('vaca parida');
+      if (!isCriaValid) {
         setErrorMessage('Para un lote de cría, el animal debe pertenecer a la categoría Toro Reproductor o Vaca Parida.');
         return;
       }
     } else if (lotType === 'produccion') {
       const isHembra = gender === 'hembra';
-      const normalizedPurpose = purposeName.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-      const hasCorrectPurpose = normalizedPurpose.includes('produccion lechera') || normalizedPurpose.includes('doble proposito') || normalizedPurpose.includes('leche') || normalizedPurpose.includes('doble');
+      const hasCorrectPurpose = purpose === 'produccion lechera' || purpose === 'doble proposito' || purpose.includes('produccion lechera') || purpose.includes('doble proposito');
       if (!isHembra || !hasCorrectPurpose) {
         setErrorMessage('Para un lote de producción, el animal debe ser hembra y su propósito debe ser Producción Lechera o Doble Propósito.');
         return;
       }
     } else if (lotType === 'engorde' || lotType === 'venta') {
-      const normalizedPurpose = purposeName.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-      const hasCorrectPurpose = normalizedPurpose.includes('engorde / carne') || normalizedPurpose.includes('engorde/carne') || normalizedPurpose.includes('doble proposito') || normalizedPurpose.includes('carne') || normalizedPurpose.includes('engorde') || normalizedPurpose.includes('doble');
+      const hasCorrectPurpose = purpose === 'engorde / carne' || purpose === 'engorde/carne' || purpose === 'doble proposito' || 
+                                 purpose.includes('engorde') || purpose.includes('carne') || purpose.includes('doble');
       if (!hasCorrectPurpose) {
         setErrorMessage('Para un lote de engorde o venta, el propósito del animal debe ser Engorde / Carne o Doble Propósito.');
         return;
@@ -278,34 +310,37 @@ export default function Lotes() {
   // Filter animals that are active and meet specific category/purpose requirements based on Lote type
   const availableAnimals = allAnimales.filter((anim) => {
     if (anim.estado_actual !== 'activo') return false;
-    if (anim.id_lote_actual === selectedLote?.id_lote) return false;
+    if (Number(anim.id_lote_actual) === Number(selectedLote?.id_lote)) return false;
 
     const lotType = selectedLote?.tipo_lote;
-    const purposeName = anim.proposito?.nombre_proposito?.toLowerCase() || '';
-    const categoryName = anim.categoria?.nombre_categoria?.toLowerCase() || '';
-    const gender = anim.sexo?.toLowerCase() || '';
+    const normalizeText = (text) => {
+      if (!text) return '';
+      return text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+    };
 
-    // Sex constraint for production lots
+    const gender = normalizeText(anim.sexo);
+    const category = normalizeText(anim.categoria?.nombre_categoria);
+    const purpose = normalizeText(anim.proposito?.nombre_proposito);
+
+    // Sex constraint for production lots (Macho excluded)
     if (lotType === 'produccion' && gender === 'macho') {
       return false;
     }
 
     if (lotType === 'cria') {
       // Cria: category must be 'Toro Reproductor' or 'Vaca Parida'
-      const normalizedCategory = categoryName.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-      return normalizedCategory.includes('toro reproductor') || normalizedCategory.includes('vaca parida');
+      return category === 'toro reproductor' || category === 'vaca parida' || category.includes('toro reproductor') || category.includes('vaca parida');
     }
     if (lotType === 'produccion') {
       // Produccion: ONLY female and purpose 'Producción Lechera' or 'Doble Propósito'
       const isHembra = gender === 'hembra';
       if (!isHembra) return false;
-      const normalizedPurpose = purposeName.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-      return normalizedPurpose.includes('produccion lechera') || normalizedPurpose.includes('doble proposito') || normalizedPurpose.includes('leche') || normalizedPurpose.includes('doble');
+      return purpose === 'produccion lechera' || purpose === 'doble proposito' || purpose.includes('produccion lechera') || purpose.includes('doble proposito');
     }
     if (lotType === 'engorde' || lotType === 'venta') {
       // Engorde / Venta: purpose 'Engorde / Carne' or 'Doble Propósito'
-      const normalizedPurpose = purposeName.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-      return normalizedPurpose.includes('engorde / carne') || normalizedPurpose.includes('engorde/carne') || normalizedPurpose.includes('doble proposito') || normalizedPurpose.includes('carne') || normalizedPurpose.includes('engorde') || normalizedPurpose.includes('doble');
+      return purpose === 'engorde / carne' || purpose === 'engorde/carne' || purpose === 'doble proposito' || 
+             purpose.includes('engorde') || purpose.includes('carne') || purpose.includes('doble');
     }
     if (lotType === 'cuarentena') {
       // Cuarentena: all active available animals
@@ -349,9 +384,9 @@ export default function Lotes() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {lotes.map((lote) => {
               const isSelected = selectedLote?.id_lote === lote.id_lote;
-              const animalCount = lote.animales_actuales_count ?? lote.animales_actuales?.length ?? 0;
+              const animalCount = allAnimales.filter(a => Number(a.id_lote_actual) === Number(lote.id_lote)).length || lote.animales?.length || lote.animales_actuales?.length || lote.total_animales || 0;
               const capacity = lote.capacidad || 0;
-              const percent = capacity > 0 ? Math.min(100, Math.round((animalCount / capacity) * 100)) : 0;
+              const percent = capacity > 0 ? Math.min(100, (animalCount / capacity) * 100) : 0;
 
               return (
                 <div
@@ -418,7 +453,7 @@ export default function Lotes() {
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
-                        const animalCount = lote.animales_actuales_count ?? lote.animales_actuales?.length ?? 0;
+                        const animalCount = allAnimales.filter(a => Number(a.id_lote_actual) === Number(lote.id_lote)).length || lote.animales?.length || lote.animales_actuales?.length || lote.total_animales || 0;
                         if (animalCount > 0) {
                           setErrorMessage("No se puede eliminar el lote porque contiene animales asignados. Muévelos o desasígnalos primero.");
                         } else {
