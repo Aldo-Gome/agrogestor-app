@@ -33,8 +33,6 @@ export default function ProduccionLechera() {
 
   // Formulario de nuevo corte
   const [formCorte, setFormCorte] = useState({
-    fecha_inicio: '',
-    fecha_fin: '',
     precio_por_litro: '',
     id_usuario: '',
   });
@@ -164,6 +162,19 @@ export default function ProduccionLechera() {
     ? animales.filter((a) => String(a.id_lote_actual) === String(formEntrega.id_lote))
     : [];
 
+  const entregaDuplicada = !modoEdicionId && formEntrega.fecha && formEntrega.id_lote
+    ? entregas.find((e) =>
+        e.fecha === formEntrega.fecha &&
+        String(e.id_lote ?? e.lote?.id_lote) === String(formEntrega.id_lote) &&
+        e.estado === 'registrado'
+      )
+    : null;
+
+  const totalLitrosPreview = detalles.reduce(
+    (acc, d) => acc + (parseFloat(String(d.litros_producidos).replace(',', '.')) || 0),
+    0
+  );
+
   // ----- Enviar nueva/editar entrega -----
   async function handleSubmitEntrega(e) {
     e.preventDefault();
@@ -283,7 +294,7 @@ export default function ProduccionLechera() {
         precio_por_litro: Number(formCorte.precio_por_litro),
         id_usuario: Number(formCorte.id_usuario),
       });
-      setFormCorte({ fecha_inicio: '', fecha_fin: '', precio_por_litro: '', id_usuario: '' });
+      setFormCorte({ precio_por_litro: '', id_usuario: '' });
       fetchTodo();
     } catch (err) {
       const msg =
@@ -372,6 +383,14 @@ export default function ProduccionLechera() {
                     No hay lotes con animales asignados todavía.
                   </p>
                 )}
+                {entregaDuplicada && (
+                  <div className="mt-2 flex items-start gap-2 bg-secondary-container/30 border border-secondary/20 rounded-lg p-3">
+                    <span className="material-symbols-outlined text-secondary text-lg shrink-0">warning</span>
+                    <p className="text-sm text-on-surface">
+                      Ya existe una entrega registrada para este lote el {formEntrega.fecha}.
+                    </p>
+                  </div>
+                )}
               </div>
 
               <div>
@@ -433,6 +452,13 @@ export default function ProduccionLechera() {
                       </button>
                     </div>
                   ))}
+                </div>
+                
+                <div className="mt-4 pt-4 flex items-center justify-between border-t border-outline-variant/30">
+                  <h4 className="text-title-md font-bold text-on-surface">Litros Totales</h4>
+                  <span className="text-headline-md font-bold text-primary">
+                    {totalLitrosPreview.toFixed(2)} L
+                  </span>
                 </div>
               </div>
 
@@ -661,26 +687,6 @@ export default function ProduccionLechera() {
 
             <div className="space-y-4">
               <div>
-                <label className={labelClass}>Fecha Inicio</label>
-                <input
-                  type="date"
-                  required
-                  className={inputClass}
-                  value={formCorte.fecha_inicio}
-                  onChange={(e) => setFormCorte({ ...formCorte, fecha_inicio: e.target.value })}
-                />
-              </div>
-              <div>
-                <label className={labelClass}>Fecha Fin</label>
-                <input
-                  type="date"
-                  required
-                  className={inputClass}
-                  value={formCorte.fecha_fin}
-                  onChange={(e) => setFormCorte({ ...formCorte, fecha_fin: e.target.value })}
-                />
-              </div>
-              <div>
                 <label className={labelClass}>Precio por Litro (L.)</label>
                 <input
                   type="number"
@@ -719,7 +725,7 @@ export default function ProduccionLechera() {
                 {enviandoCorte ? 'Generando...' : 'Generar Corte'}
               </button>
               <p className="text-xs text-on-surface-variant italic">
-                Se agruparán automáticamente todas las entregas registradas dentro del rango de fechas.
+                Se agruparán automáticamente todas las entregas registradas desde el sábado anterior al viernes de esta semana.
               </p>
             </div>
           </form>
