@@ -65,7 +65,7 @@ Route::apiResource('tipos-evento-sanitario', TipoEventoSanitarioController::clas
 Route::apiResource('bitacoras-sanidad', BitacoraSanidadController::class)->only(['index', 'store', 'show', 'destroy']);
 
 // ─── Módulo 7: Producción Lechera ──────────────────────────────────────────
-Route::apiResource('entregas-leche', EntregaLecheController::class)->only(['index', 'store', 'show', 'destroy']);
+Route::apiResource('entregas-leche', EntregaLecheController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
 Route::apiResource('cortes-pago-leche', CortePagoLecheController::class)->only(['index', 'store', 'show']);
 
 // ─── Módulo 8: Comercialización y Ventas ───────────────────────────────────
