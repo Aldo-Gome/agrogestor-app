@@ -277,7 +277,7 @@ export default function Inventario() {
                   required
                 >
                   <option value="">— Seleccionar Insumo —</option>
-                  {insumos.map((i) => (
+                  {insumos.filter(i => i.estado_insumo === 'activo').map((i) => (
                     <option key={i.id_insumo} value={i.id_insumo}>{i.nombre_insumo} (Stock actual: {i.stock_actual})</option>
                   ))}
                 </select>

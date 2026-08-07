@@ -22,6 +22,13 @@ class MovimientoInventarioController extends Controller
     {
         $data = $request->validated();
 
+        $insumo = Insumo::findOrFail($data['id_insumo']);
+        if ($insumo->estado_insumo !== 'activo') {
+            return response()->json([
+                'message' => 'No se puede registrar movimiento para un insumo inactivo.'
+            ], 422);
+        }
+
         DB::statement('CALL sp_registrar_movimiento_inventario(?, ?, ?, ?, ?, ?, ?, ?, ?)', [
             $data['id_insumo'],
             $data['tipo_movimiento'],

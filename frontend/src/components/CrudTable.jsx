@@ -104,6 +104,23 @@ export default function CrudTable({ endpoint, columns, formFields, title }) {
     }
   }
 
+  async function handleDeactivate(record) {
+    if (!confirm('¿Desactivar este registro?')) return;
+    try {
+      const statusField = Object.keys(record).find((k) => k.startsWith('estado_'));
+      if (statusField) {
+        await api.put(`${endpoint}/${getPrimaryKey(record)}`, {
+          [statusField]: 'inactivo'
+        });
+        fetchRecords();
+      } else {
+        alert('Este registro no tiene un campo de estado compatible.');
+      }
+    } catch (err) {
+      alert(err.response?.data?.message || 'Error al desactivar');
+    }
+  }
+
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
