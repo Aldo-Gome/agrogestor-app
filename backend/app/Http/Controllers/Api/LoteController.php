@@ -44,9 +44,19 @@ class LoteController extends Controller
     public function destroy(int $id): JsonResponse
     {
         $lote = Lote::findOrFail($id);
-        $lote->update(['estado_lote' => 'inactivo']);
 
-        return response()->json(['message' => 'Lote desactivado correctamente'], 200);
+        // Desvincular animales que apunten a este lote
+        $lote->animalesActuales()->update(['id_lote_actual' => null]);
+
+        // Eliminar registros de tablas dependientes para evitar errores de clave foránea
+        $lote->historialAnimales()->delete();
+        $lote->bitacorasAlimentacion()->delete();
+        $lote->entregasLeche()->delete();
+
+        // Borrado físico directo en la base de datos
+        $lote->delete();
+
+        return response()->json(['message' => 'Lote eliminado correctamente'], 200);
     }
 
     public function asignarAnimal(Request $request, int $id_lote): JsonResponse

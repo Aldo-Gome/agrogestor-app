@@ -47,7 +47,7 @@ export default function Lotes() {
     const animalCount = allAnimales.filter(a => Number(a.id_lote_actual) === Number(loteId)).length || confirmDeleteLote.animales?.length || confirmDeleteLote.animales_actuales?.length || confirmDeleteLote.total_animales || 0;
     if (animalCount > 0) {
       setConfirmDeleteLote(null);
-      setErrorMessage("No se puede eliminar el lote porque contiene animales asignados. Muévelos o desasígnalos primero.");
+      setErrorMessage("No se puede eliminar el lote porque contiene animales asignados. Por favor desasígnalos o muévelos antes de continuar.");
       return;
     }
     try {
@@ -58,7 +58,7 @@ export default function Lotes() {
       setLotes(prev => prev.filter(l => l.id_lote !== loteId));
       setConfirmDeleteLote(null);
       setSuccessMessage('Lote eliminado correctamente.');
-      fetchLotes(true);
+      fetchLotes();
     } catch (err) {
       const errMsg = err.response?.data?.message || err.message || '';
       if (errMsg.toLowerCase().includes('no active transaction')) {
@@ -68,7 +68,7 @@ export default function Lotes() {
         setLotes(prev => prev.filter(l => l.id_lote !== loteId));
         setConfirmDeleteLote(null);
         setSuccessMessage('Lote eliminado correctamente.');
-        fetchLotes(true);
+        fetchLotes();
       } else {
         setErrorMessage(errMsg || 'Error al eliminar el lote.');
       }
@@ -100,7 +100,7 @@ export default function Lotes() {
     if (!silent) setLoading(true);
     try {
       const res = await api.get('/lotes');
-      const lots = (res.data?.data ?? res.data ?? []).filter(l => l.estado_lote !== 'inactivo');
+      const lots = (res.data?.data ?? res.data ?? []);
       setLotes(lots);
 
       // If there was a selected lote, refresh its details
@@ -396,7 +396,7 @@ export default function Lotes() {
                     isSelected
                       ? 'border-primary ring-2 ring-primary/20'
                       : 'border-outline-variant/30 hover:border-primary/40'
-                  } ${lote.estado_lote === 'inactivo' ? 'opacity-65' : ''}`}
+                  } ${lote.estado_lote === 'inactivo' ? 'opacity-50 pointer-events-none' : 'opacity-100'}`}
                 >
                   <div className="flex justify-between items-start mb-3">
                     <div>
@@ -442,7 +442,7 @@ export default function Lotes() {
                     )}
                   </div>
 
-                  <div className="flex justify-end gap-2 mt-4 pt-3 border-t border-outline-variant/10 text-xs">
+                  <div className="flex justify-end gap-2 mt-4 pt-3 border-t border-outline-variant/10 text-xs pointer-events-auto">
                     <button
                       onClick={(e) => openEditLote(lote, e)}
                       className="p-1 hover:bg-surface-container text-on-surface-variant hover:text-primary rounded transition-colors cursor-pointer"
@@ -455,7 +455,7 @@ export default function Lotes() {
                         e.stopPropagation();
                         const animalCount = allAnimales.filter(a => Number(a.id_lote_actual) === Number(lote.id_lote)).length || lote.animales?.length || lote.animales_actuales?.length || lote.total_animales || 0;
                         if (animalCount > 0) {
-                          setErrorMessage("No se puede eliminar el lote porque contiene animales asignados. Muévelos o desasígnalos primero.");
+                          setErrorMessage("No se puede eliminar el lote porque contiene animales asignados. Por favor desasígnalos o muévelos antes de continuar.");
                         } else {
                           setConfirmDeleteLote(lote);
                         }
