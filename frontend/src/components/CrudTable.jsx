@@ -88,6 +88,23 @@ export default function CrudTable({ endpoint, columns, formFields, title }) {
     }
   }
 
+  async function handleReactivate(record) {
+    if (!confirm('¿Reactivar este registro?')) return;
+    try {
+      const statusField = Object.keys(record).find((k) => k.startsWith('estado_'));
+      if (statusField) {
+        await api.put(`${endpoint}/${getPrimaryKey(record)}`, {
+          [statusField]: 'activo'
+        });
+        fetchRecords();
+      } else {
+        alert('Este registro no tiene un campo de estado compatible.');
+      }
+    } catch (err) {
+      alert(err.response?.data?.message || 'Error al reactivar');
+    }
+  }
+
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
@@ -152,9 +169,27 @@ export default function CrudTable({ endpoint, columns, formFields, title }) {
                       <button onClick={() => openEdit(record)} className="p-1.5 rounded-lg text-secondary hover:bg-secondary-container/50 transition-colors" title="Editar">
                         <span className="material-symbols-outlined text-lg">edit</span>
                       </button>
+
                       <button onClick={() => handleDelete(record)} className="p-1.5 rounded-lg text-error hover:bg-error-container/50 transition-colors" title="Eliminar">
                         <span className="material-symbols-outlined text-lg">delete</span>
                       </button>
+                      
+                      {(() => {
+                        const statusField = Object.keys(record).find((k) => k.startsWith('estado_'));
+                        if (!statusField) return null; // Si no hay campo de estado, no muestra estos botones
+                        
+                        const isActive = record[statusField] === 'activo';
+                        return isActive ? (
+                          <button onClick={() => handleDeactivate(record)} className="p-1.5 rounded-lg text-error hover:bg-error-container/50 transition-colors" title="Desactivar">
+                            <span className="material-symbols-outlined text-lg">block</span>
+                          </button>
+                        ) : (
+                          <button onClick={() => handleReactivate(record)} className="p-1.5 rounded-lg text-secondary hover:bg-secondary-container/50 transition-colors" title="Reactivar">
+                            <span className="material-symbols-outlined text-lg">check_circle</span>
+                          </button>
+                        );
+                      })()}
+
                     </div>
                   </td>
                 </tr>

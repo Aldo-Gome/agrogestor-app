@@ -12,7 +12,7 @@ class EmpleadoController extends Controller
 {
     public function index(): JsonResponse
     {
-        $empleados = Empleado::with('cargo')->get();
+        $empleados = Empleado::with(['cargo', 'contratos'])->get();
 
         return response()->json(['data' => $empleados], 200);
     }
