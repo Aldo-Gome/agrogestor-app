@@ -42,8 +42,12 @@ class TipoVentaController extends Controller
     public function destroy(int $id): JsonResponse
     {
         $tipo = TipoVenta::findOrFail($id);
-        $tipo->update(['estado_tipo_venta' => 'inactivo']);
-
-        return response()->json(['message' => 'Tipo de venta desactivado correctamente'], 200);
+        try {
+            $tipo->delete();
+            return response()->json(['message' => 'Tipo de venta eliminado permanentemente'], 200);
+        } catch (\Illuminate\Database\QueryException $e) {
+            $tipo->update(['estado_tipo_venta' => 'inactivo']);
+            return response()->json(['message' => 'Tipo de venta desactivado (no se puede eliminar porque tiene ventas)'], 200);
+        }
     }
 }

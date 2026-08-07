@@ -77,13 +77,14 @@ export default function CrudTable({ endpoint, columns, formFields, title }) {
     }
   }
 
-  async function handleDeactivate(record) {
-    if (!confirm('¿Desactivar este registro?')) return;
+  async function handleDelete(record) {
+    if (!confirm('¿Está seguro de eliminar este registro?')) return;
     try {
-      await api.delete(`${endpoint}/${getPrimaryKey(record)}`);
+      const res = await api.delete(`${endpoint}/${getPrimaryKey(record)}`);
+      alert(res.data?.message || 'Registro eliminado correctamente');
       fetchRecords();
     } catch (err) {
-      alert(err.response?.data?.message || 'Error al desactivar');
+      alert(err.response?.data?.message || 'Error al eliminar');
     }
   }
 
@@ -151,8 +152,8 @@ export default function CrudTable({ endpoint, columns, formFields, title }) {
                       <button onClick={() => openEdit(record)} className="p-1.5 rounded-lg text-secondary hover:bg-secondary-container/50 transition-colors" title="Editar">
                         <span className="material-symbols-outlined text-lg">edit</span>
                       </button>
-                      <button onClick={() => handleDeactivate(record)} className="p-1.5 rounded-lg text-error hover:bg-error-container/50 transition-colors" title="Desactivar">
-                        <span className="material-symbols-outlined text-lg">block</span>
+                      <button onClick={() => handleDelete(record)} className="p-1.5 rounded-lg text-error hover:bg-error-container/50 transition-colors" title="Eliminar">
+                        <span className="material-symbols-outlined text-lg">delete</span>
                       </button>
                     </div>
                   </td>

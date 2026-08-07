@@ -42,8 +42,12 @@ class ClienteController extends Controller
     public function destroy(int $id): JsonResponse
     {
         $cliente = Cliente::findOrFail($id);
-        $cliente->update(['estado_cliente' => 'inactivo']);
-
-        return response()->json(['message' => 'Cliente desactivado correctamente'], 200);
+        try {
+            $cliente->delete();
+            return response()->json(['message' => 'Cliente eliminado permanentemente'], 200);
+        } catch (\Illuminate\Database\QueryException $e) {
+            $cliente->update(['estado_cliente' => 'inactivo']);
+            return response()->json(['message' => 'Cliente desactivado (no se puede eliminar porque tiene ventas)'], 200);
+        }
     }
 }
