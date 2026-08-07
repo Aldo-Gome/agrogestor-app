@@ -123,7 +123,7 @@ export default function BitacoraAlimentacionView() {
               <label className="block text-label-sm font-bold text-on-surface-variant mb-1">Responsable *</label>
               <select value={idEmpleado} onChange={e => setIdEmpleado(e.target.value)} required className="w-full p-2.5 border border-outline-variant/50 rounded bg-surface focus:border-primary outline-none transition-colors">
                 <option value="">Seleccione...</option>
-                {empleados.map(e => <option key={e.id_empleado} value={e.id_empleado}>{e.nombres_empleado} {e.apellidos_empleado}</option>)}
+                {empleados.map(e => <option key={e.id_empleado} value={e.id_empleado}>{e.nombres} {e.apellidos}</option>)}
               </select>
             </div>
             <div>
@@ -169,7 +169,7 @@ export default function BitacoraAlimentacionView() {
                         <td className="p-2 pl-4">
                           <select value={det.id_animal} onChange={e => updateDetalle(idx, 'id_animal', e.target.value)} required className="w-full p-2 border border-outline-variant/50 rounded bg-surface outline-none focus:border-primary">
                             <option value="">Seleccione...</option>
-                            {animales.map(a => <option key={a.id_animal} value={a.id_animal}>{a.alias_nombre || a.numero_arete}</option>)}
+                            {animales.map(a => <option key={a.id_animal} value={a.id_animal}>{a.alias || a.arete || `#${a.id_animal}`}</option>)}
                           </select>
                         </td>
                         <td className="p-2">
@@ -241,7 +241,7 @@ export default function BitacoraAlimentacionView() {
                   <td className="p-4 text-body-md font-bold text-on-surface">#{b.id}</td>
                   <td className="p-4 text-body-md text-on-surface">{b.fecha}</td>
                   <td className="p-4 text-body-md text-on-surface-variant">{b.lote?.nombre_lote || 'N/A'}</td>
-                  <td className="p-4 text-body-md text-on-surface">{b.empleado_responsable?.nombres_empleado || `Emp ID ${b.id_empleado_responsable}`}</td>
+                  <td className="p-4 text-body-md text-on-surface">{b.empleado_responsable?.nombres || `Emp ID ${b.id_empleado_responsable}`}</td>
                   <td className="p-4">
                     <span className={`px-2.5 py-1 rounded-full text-label-sm font-bold ${b.estado === 'registrado' ? 'bg-secondary/20 text-secondary' : 'bg-error/20 text-error'}`}>
                       {b.estado?.toUpperCase() || 'REGISTRADO'}
