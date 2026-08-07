@@ -73,7 +73,7 @@ Route::apiResource('cortes-pago-leche', CortePagoLecheController::class)->only([
 // ─── Módulo 8: Comercialización y Ventas ───────────────────────────────────
 Route::apiResource('clientes', ClienteController::class);
 Route::apiResource('tipos-venta', TipoVentaController::class);
-Route::apiResource('ventas', VentaController::class)->only(['index', 'store', 'show', 'destroy']);
+Route::apiResource('ventas', VentaController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
 
 // Route to check API status and prevent 404 on base URL
 Route::get('/', function () {

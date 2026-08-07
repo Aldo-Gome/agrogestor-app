@@ -10,6 +10,7 @@ import Lotes from './pages/Lotes';
 import Inventario from './pages/Inventario';
 import AlimentacionSanidad from './pages/AlimentacionSanidad';
 import ProduccionLechera from './pages/ProduccionLechera';
+import Ventas from './pages/Ventas';
 import PlaceholderPage from './pages/PlaceholderPage';
 
 export default function App() {
@@ -31,8 +32,7 @@ export default function App() {
           <Route path="inventario" element={<Inventario />} />
           <Route path="alimentacion-sanidad" element={<AlimentacionSanidad />} />
           <Route path="produccion-lechera" element={<ProduccionLechera />} />
-          
-          <Route path="ventas" element={<PlaceholderPage title="Ventas de Ganado" description="Registro de ventas en pie o por canal, facturación y gestión de compradores." />} />
+          <Route path="ventas" element={<Ventas />} />
         </Route>
       </Routes>
     </BrowserRouter>
