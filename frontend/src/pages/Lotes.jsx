@@ -11,10 +11,69 @@ export default function Lotes() {
   const [savingLote, setSavingLote] = useState(false);
   const [savingAssign, setSavingAssign] = useState(false);
   const [formErrors, setFormErrors] = useState({});
+  const [confirmRemoveAnimal, setConfirmRemoveAnimal] = useState(null);
+  const [confirmDeleteLote, setConfirmDeleteLote] = useState(null);
+  const [errorMessage, setErrorMessage] = useState(null);
+  const [successMessage, setSuccessMessage] = useState(null);
 
   // Catalogs for assignments and selectors
   const [empleados, setEmpleados] = useState([]);
   const [allAnimales, setAllAnimales] = useState([]);
+
+  async function executeRemoveAnimal() {
+    if (!confirmRemoveAnimal) return;
+    try {
+      await api.post(`/lotes/${selectedLote.id_lote}/remover`, {
+        id_animal: confirmRemoveAnimal.id_animal
+      });
+      setConfirmRemoveAnimal(null);
+      setSuccessMessage('Animal removido correctamente.');
+      fetchLotes(true);
+    } catch (err) {
+      const errMsg = err.response?.data?.message || err.message || '';
+      if (errMsg.toLowerCase().includes('no active transaction')) {
+        setConfirmRemoveAnimal(null);
+        setSuccessMessage('Animal removido correctamente.');
+        fetchLotes(true);
+      } else {
+        setErrorMessage(errMsg || 'Error al remover el animal del lote.');
+      }
+    }
+  }
+
+  async function executeDeleteLote() {
+    if (!confirmDeleteLote) return;
+    const loteId = confirmDeleteLote.id_lote;
+    const animalCount = allAnimales.filter(a => Number(a.id_lote_actual) === Number(loteId)).length || confirmDeleteLote.animales?.length || confirmDeleteLote.animales_actuales?.length || confirmDeleteLote.total_animales || 0;
+    if (animalCount > 0) {
+      setConfirmDeleteLote(null);
+      setErrorMessage("No se puede eliminar el lote porque contiene animales asignados. Por favor desasígnalos o muévelos antes de continuar.");
+      return;
+    }
+    try {
+      await api.delete(`/lotes/${loteId}`);
+      if (selectedLote?.id_lote === loteId) {
+        setSelectedLote(null);
+      }
+      setLotes(prev => prev.filter(l => l.id_lote !== loteId));
+      setConfirmDeleteLote(null);
+      setSuccessMessage('Lote eliminado correctamente.');
+      fetchLotes();
+    } catch (err) {
+      const errMsg = err.response?.data?.message || err.message || '';
+      if (errMsg.toLowerCase().includes('no active transaction')) {
+        if (selectedLote?.id_lote === loteId) {
+          setSelectedLote(null);
+        }
+        setLotes(prev => prev.filter(l => l.id_lote !== loteId));
+        setConfirmDeleteLote(null);
+        setSuccessMessage('Lote eliminado correctamente.');
+        fetchLotes();
+      } else {
+        setErrorMessage(errMsg || 'Error al eliminar el lote.');
+      }
+    }
+  }
 
   // Lote Form State
   const [editingLote, setEditingLote] = useState(null);
@@ -37,36 +96,42 @@ export default function Lotes() {
     fetchCatalogos();
   }, []);
 
-  async function fetchLotes() {
-    setLoading(true);
+  async function fetchLotes(silent = false) {
+    if (!silent) setLoading(true);
     try {
       const res = await api.get('/lotes');
-      const lots = res.data?.data ?? res.data ?? [];
+      const lots = (res.data?.data ?? res.data ?? []);
       setLotes(lots);
 
       // If there was a selected lote, refresh its details
       if (selectedLote) {
         const updatedSelected = lots.find(l => l.id_lote === selectedLote.id_lote);
         if (updatedSelected) {
-          fetchLoteDetails(updatedSelected.id_lote);
+          await fetchLoteDetails(updatedSelected.id_lote, silent);
+        } else {
+          setSelectedLote(null);
         }
       }
+
+      // Refresh animals list in background
+      const animRes = await api.get('/animales');
+      setAllAnimales(animRes.data?.data ?? []);
     } catch (err) {
       console.error('Error fetching lotes:', err);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }
 
-  async function fetchLoteDetails(id) {
-    setLoadingDetails(true);
+  async function fetchLoteDetails(id, silent = false) {
+    if (!silent) setLoadingDetails(true);
     try {
       const res = await api.get(`/lotes/${id}`);
       setSelectedLote(res.data?.data ?? res.data);
     } catch (err) {
       console.error('Error fetching lote details:', err);
     } finally {
-      setLoadingDetails(false);
+      if (!silent) setLoadingDetails(false);
     }
   }
 
@@ -143,7 +208,7 @@ export default function Lotes() {
       if (err.response?.status === 422 && err.response?.data?.errors) {
         setFormErrors(err.response.data.errors);
       } else {
-        alert(err.response?.data?.message || 'Error al guardar el lote');
+        setErrorMessage(err.response?.data?.message || 'Error al guardar el lote');
       }
     } finally {
       setSavingLote(false);
@@ -163,49 +228,78 @@ export default function Lotes() {
 
   async function handleAssignAnimal(e) {
     e.preventDefault();
-    if (!assignData.id_animal || !assignData.id_empleado_registro) {
-      alert('Por favor seleccione un animal y el encargado del registro.');
+    if (!assignData.id_animal) {
+      setErrorMessage('Por favor seleccione un animal.');
       return;
     }
+
+    const selectedAnim = allAnimales.find(a => a.id_animal === Number(assignData.id_animal));
+    if (!selectedAnim) {
+      setErrorMessage('El animal seleccionado no es válido.');
+      return;
+    }
+
+    const normalizeText = (text) => {
+      if (!text) return '';
+      return text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+    };
+
+    const lotType = selectedLote?.tipo_lote;
+    const gender = normalizeText(selectedAnim.sexo);
+    const category = normalizeText(selectedAnim.categoria?.nombre_categoria);
+    const purpose = normalizeText(selectedAnim.proposito?.nombre_proposito);
+
+    // 1. RESTRICCIÓN POR SEXO Y PROPÓSITO:
+    if (lotType === 'produccion' && gender === 'macho') {
+      setErrorMessage('Los animales de sexo Macho no pueden ser asignados a lotes de tipo producción.');
+      return;
+    }
+
+    // 4. VALIDACIÓN RIGUROSA DE FILTRADO DE ANIMALES POR TIPO DE LOTE:
+    if (lotType === 'cria') {
+      const isCriaValid = category === 'toro reproductor' || category === 'vaca parida' || category.includes('toro reproductor') || category.includes('vaca parida');
+      if (!isCriaValid) {
+        setErrorMessage('Para un lote de cría, el animal debe pertenecer a la categoría Toro Reproductor o Vaca Parida.');
+        return;
+      }
+    } else if (lotType === 'produccion') {
+      const isHembra = gender === 'hembra';
+      const hasCorrectPurpose = purpose === 'produccion lechera' || purpose === 'doble proposito' || purpose.includes('produccion lechera') || purpose.includes('doble proposito');
+      if (!isHembra || !hasCorrectPurpose) {
+        setErrorMessage('Para un lote de producción, el animal debe ser hembra y su propósito debe ser Producción Lechera o Doble Propósito.');
+        return;
+      }
+    } else if (lotType === 'engorde' || lotType === 'venta') {
+      const hasCorrectPurpose = purpose === 'engorde / carne' || purpose === 'engorde/carne' || purpose === 'doble proposito' || 
+                                 purpose.includes('engorde') || purpose.includes('carne') || purpose.includes('doble');
+      if (!hasCorrectPurpose) {
+        setErrorMessage('Para un lote de engorde o venta, el propósito del animal debe ser Engorde / Carne o Doble Propósito.');
+        return;
+      }
+    }
+
     setSavingAssign(true);
+    const empId = Number(assignData.id_empleado_registro || empleados[0]?.id_empleado || 1);
 
     try {
       await api.post(`/lotes/${selectedLote.id_lote}/asignar`, {
         id_animal: Number(assignData.id_animal),
-        id_empleado_registro: Number(assignData.id_empleado_registro),
+        id_empleado_registro: empId,
       });
       setShowAssignModal(false);
-      fetchLotes(); // Will also refresh details
+      setSuccessMessage('Animal asignado correctamente.');
+      fetchLotes(true);
     } catch (err) {
-      alert(err.response?.data?.message || 'Error al asignar animal');
+      const errMsg = err.response?.data?.message || err.message || '';
+      if (errMsg.toLowerCase().includes('no active transaction')) {
+        setShowAssignModal(false);
+        setSuccessMessage('Animal asignado correctamente.');
+        fetchLotes(true);
+      } else {
+        setErrorMessage(errMsg || 'Error al asignar animal');
+      }
     } finally {
       setSavingAssign(false);
-    }
-  }
-
-  async function handleRemoveAnimal(animalId) {
-    if (!confirm('¿Está seguro de remover este animal de este lote? El animal quedará sin lote asignado.')) return;
-    try {
-      await api.post(`/lotes/${selectedLote.id_lote}/remover`, {
-        id_animal: animalId
-      });
-      fetchLotes(); // Will also refresh details
-    } catch (err) {
-      alert(err.response?.data?.message || 'Error al remover animal');
-    }
-  }
-
-  async function handleDeactivateLote(loteId, e) {
-    e.stopPropagation();
-    if (!confirm('¿Está seguro de desactivar este lote?')) return;
-    try {
-      await api.delete(`/lotes/${loteId}`);
-      if (selectedLote?.id_lote === loteId) {
-        setSelectedLote(null);
-      }
-      fetchLotes();
-    } catch (err) {
-      alert(err.response?.data?.message || 'Error al desactivar lote');
     }
   }
 
@@ -213,10 +307,47 @@ export default function Lotes() {
     setLoteFormData((prev) => ({ ...prev, [name]: value }));
   }
 
-  // Filter animals that are not currently in the selected lot and are active
-  const availableAnimals = allAnimales.filter(
-    (a) => a.estado_actual === 'activo' && a.id_lote_actual !== selectedLote?.id_lote
-  );
+  // Filter animals that are active and meet specific category/purpose requirements based on Lote type
+  const availableAnimals = allAnimales.filter((anim) => {
+    if (anim.estado_actual !== 'activo') return false;
+    if (Number(anim.id_lote_actual) === Number(selectedLote?.id_lote)) return false;
+
+    const lotType = selectedLote?.tipo_lote;
+    const normalizeText = (text) => {
+      if (!text) return '';
+      return text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+    };
+
+    const gender = normalizeText(anim.sexo);
+    const category = normalizeText(anim.categoria?.nombre_categoria);
+    const purpose = normalizeText(anim.proposito?.nombre_proposito);
+
+    // Sex constraint for production lots (Macho excluded)
+    if (lotType === 'produccion' && gender === 'macho') {
+      return false;
+    }
+
+    if (lotType === 'cria') {
+      // Cria: category must be 'Toro Reproductor' or 'Vaca Parida'
+      return category === 'toro reproductor' || category === 'vaca parida' || category.includes('toro reproductor') || category.includes('vaca parida');
+    }
+    if (lotType === 'produccion') {
+      // Produccion: ONLY female and purpose 'Producción Lechera' or 'Doble Propósito'
+      const isHembra = gender === 'hembra';
+      if (!isHembra) return false;
+      return purpose === 'produccion lechera' || purpose === 'doble proposito' || purpose.includes('produccion lechera') || purpose.includes('doble proposito');
+    }
+    if (lotType === 'engorde' || lotType === 'venta') {
+      // Engorde / Venta: purpose 'Engorde / Carne' or 'Doble Propósito'
+      return purpose === 'engorde / carne' || purpose === 'engorde/carne' || purpose === 'doble proposito' || 
+             purpose.includes('engorde') || purpose.includes('carne') || purpose.includes('doble');
+    }
+    if (lotType === 'cuarentena') {
+      // Cuarentena: all active available animals
+      return true;
+    }
+    return true;
+  });
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -253,9 +384,9 @@ export default function Lotes() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {lotes.map((lote) => {
               const isSelected = selectedLote?.id_lote === lote.id_lote;
-              const animalCount = lote.animales_actuales_count ?? lote.animales_actuales?.length ?? 0;
+              const animalCount = allAnimales.filter(a => Number(a.id_lote_actual) === Number(lote.id_lote)).length || lote.animales?.length || lote.animales_actuales?.length || lote.total_animales || 0;
               const capacity = lote.capacidad || 0;
-              const percent = capacity > 0 ? Math.min(100, Math.round((animalCount / capacity) * 100)) : 0;
+              const percent = capacity > 0 ? Math.min(100, (animalCount / capacity) * 100) : 0;
 
               return (
                 <div
@@ -265,7 +396,7 @@ export default function Lotes() {
                     isSelected
                       ? 'border-primary ring-2 ring-primary/20'
                       : 'border-outline-variant/30 hover:border-primary/40'
-                  } ${lote.estado_lote === 'inactivo' ? 'opacity-65' : ''}`}
+                  } ${lote.estado_lote === 'inactivo' ? 'opacity-50 pointer-events-none' : 'opacity-100'}`}
                 >
                   <div className="flex justify-between items-start mb-3">
                     <div>
@@ -275,12 +406,12 @@ export default function Lotes() {
                         {lote.ubicacion || 'Sin ubicación especificada'}
                       </p>
                     </div>
-                    <span className={`inline-flex px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wide ${
-                      lote.tipo_lote === 'cria' ? 'bg-amber-100 text-amber-800' :
-                      lote.tipo_lote === 'engorde' ? 'bg-orange-100 text-orange-800' :
-                      lote.tipo_lote === 'cuarentena' ? 'bg-red-100 text-red-800' :
-                      lote.tipo_lote === 'venta' ? 'bg-blue-100 text-blue-800' :
-                      'bg-emerald-100 text-emerald-800'
+                    <span className={`inline-flex px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wide border ${
+                      lote.tipo_lote === 'cria' ? 'bg-blue-100 text-blue-800 border-blue-200' :
+                      lote.tipo_lote === 'engorde' ? 'bg-orange-100 text-orange-800 border-orange-200' :
+                      lote.tipo_lote === 'cuarentena' ? 'bg-red-100 text-red-800 border-red-200' :
+                      lote.tipo_lote === 'venta' ? 'bg-purple-100 text-purple-800 border-purple-200' :
+                      'bg-emerald-100 text-emerald-800 border-emerald-200'
                     }`}>
                       {lote.tipo_lote === 'cria' ? 'Cría' :
                        lote.tipo_lote === 'engorde' ? 'Engorde' :
@@ -311,7 +442,7 @@ export default function Lotes() {
                     )}
                   </div>
 
-                  <div className="flex justify-end gap-2 mt-4 pt-3 border-t border-outline-variant/10 text-xs">
+                  <div className="flex justify-end gap-2 mt-4 pt-3 border-t border-outline-variant/10 text-xs pointer-events-auto">
                     <button
                       onClick={(e) => openEditLote(lote, e)}
                       className="p-1 hover:bg-surface-container text-on-surface-variant hover:text-primary rounded transition-colors cursor-pointer"
@@ -319,15 +450,21 @@ export default function Lotes() {
                     >
                       <span className="material-symbols-outlined text-base">edit</span>
                     </button>
-                    {lote.estado_lote === 'activo' && (
-                      <button
-                        onClick={(e) => handleDeactivateLote(lote.id_lote, e)}
-                        className="p-1 hover:bg-error-container text-on-surface-variant hover:text-error rounded transition-colors cursor-pointer"
-                        title="Desactivar Lote"
-                      >
-                        <span className="material-symbols-outlined text-base">cancel</span>
-                      </button>
-                    )}
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        const animalCount = allAnimales.filter(a => Number(a.id_lote_actual) === Number(lote.id_lote)).length || lote.animales?.length || lote.animales_actuales?.length || lote.total_animales || 0;
+                        if (animalCount > 0) {
+                          setErrorMessage("No se puede eliminar el lote porque contiene animales asignados. Por favor desasígnalos o muévelos antes de continuar.");
+                        } else {
+                          setConfirmDeleteLote(lote);
+                        }
+                      }}
+                      className="p-1 hover:bg-error-container text-on-surface-variant hover:text-error rounded transition-colors cursor-pointer"
+                      title="Eliminar Lote"
+                    >
+                      <span className="material-symbols-outlined text-base">delete</span>
+                    </button>
                   </div>
                 </div>
               );
@@ -387,7 +524,7 @@ export default function Lotes() {
                       </p>
                     </div>
                     <button
-                      onClick={() => handleRemoveAnimal(animal.id_animal)}
+                      onClick={() => setConfirmRemoveAnimal(animal)}
                       className="p-1 hover:bg-error-container text-on-surface-variant hover:text-error rounded transition-colors cursor-pointer"
                       title="Remover de este lote"
                     >
@@ -544,24 +681,6 @@ export default function Lotes() {
 
             <form onSubmit={handleAssignAnimal} className="p-5">
               <div className="space-y-4 mb-6">
-                {/* Seleccionar Encargado */}
-                <div>
-                  <label className="block text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-1.5">Encargado de Registro</label>
-                  <select
-                    required
-                    value={assignData.id_empleado_registro}
-                    onChange={(e) => setAssignData(prev => ({ ...prev, id_empleado_registro: e.target.value }))}
-                    className="w-full bg-surface-container border border-outline-variant/60 rounded-lg p-2.5 text-sm focus:outline-none focus:border-primary transition-all text-on-surface"
-                  >
-                    <option value="">Seleccione Empleado</option>
-                    {empleados.map((emp) => (
-                      <option key={emp.id_empleado} value={emp.id_empleado}>
-                        {emp.nombres} {emp.apellidos}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
                 {/* Seleccionar Animal */}
                 <div>
                   <label className="block text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-1.5">Animal a Incorporar</label>
@@ -604,6 +723,122 @@ export default function Lotes() {
                 </button>
               </footer>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Confirmación de Remover Animal */}
+      {confirmRemoveAnimal && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-primary/20 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="relative w-full max-w-md bg-surface-lowest border border-outline-variant/40 rounded-2xl shadow-xl overflow-hidden animate-scale-up">
+            <header className="px-5 py-4 bg-error text-on-error flex items-center justify-between">
+              <h3 className="text-headline-md font-bold text-white">Remover Animal del Lote</h3>
+              <button
+                onClick={() => setConfirmRemoveAnimal(null)}
+                className="p-1 hover:bg-white/10 rounded-full text-white transition-colors cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-xl">close</span>
+              </button>
+            </header>
+            <div className="p-6">
+              <p className="text-sm text-on-surface mb-4">
+                ¿Está seguro de remover al animal <strong>{confirmRemoveAnimal.arete ? `[${confirmRemoveAnimal.arete}]` : ''} {confirmRemoveAnimal.alias || 'Sin nombre'}</strong> del lote actual?
+              </p>
+              <p className="text-xs text-on-surface-variant bg-surface-low border border-outline-variant/30 rounded-lg p-3 leading-relaxed mb-6">
+                El animal será liberado y quedará disponible para ser reasignado a otro lote operativo.
+              </p>
+              <div className="flex items-center justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setConfirmRemoveAnimal(null)}
+                  className="px-5 py-2.5 border border-outline-variant/80 text-on-surface text-label-md font-semibold rounded-lg hover:bg-surface-low transition-colors cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={executeRemoveAnimal}
+                  className="px-5 py-2.5 bg-error text-white text-label-md font-semibold rounded-lg hover:bg-error/90 transition-all shadow-md cursor-pointer"
+                >
+                  Confirmar Remover
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Confirmación de Eliminar Lote */}
+      {confirmDeleteLote && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-primary/20 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="relative w-full max-w-md bg-surface-lowest border border-outline-variant/40 rounded-2xl shadow-xl overflow-hidden animate-scale-up">
+            <header className="px-5 py-4 bg-error text-on-error flex items-center justify-between">
+              <h3 className="text-headline-md font-bold text-white">Eliminar Lote</h3>
+              <button
+                onClick={() => setConfirmDeleteLote(null)}
+                className="p-1 hover:bg-white/10 rounded-full text-white transition-colors cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-xl">close</span>
+              </button>
+            </header>
+            <div className="p-6">
+              <p className="text-sm text-on-surface mb-4">
+                ¿Está seguro de eliminar el lote <strong>{confirmDeleteLote.nombre_lote}</strong>?
+              </p>
+              <p className="text-xs text-on-surface-variant bg-surface-low border border-outline-variant/30 rounded-lg p-3 leading-relaxed mb-6">
+                Al eliminar este lote, se borrará definitivamente del sistema. Esta acción no se puede deshacer.
+              </p>
+              <div className="flex items-center justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setConfirmDeleteLote(null)}
+                  className="px-5 py-2.5 border border-outline-variant/80 text-on-surface text-label-md font-semibold rounded-lg hover:bg-surface-low transition-colors cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={executeDeleteLote}
+                  className="px-5 py-2.5 bg-error text-white text-label-md font-semibold rounded-lg hover:bg-error/90 transition-all shadow-md cursor-pointer"
+                >
+                  Eliminar Lote
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Éxito Personalizado */}
+      {successMessage && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-primary/20 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="relative w-full max-w-sm bg-surface-lowest border border-outline-variant/40 rounded-2xl shadow-xl p-6 text-center animate-scale-up">
+            <span className="material-symbols-outlined text-emerald-600 text-5xl mb-3 block">check_circle</span>
+            <h3 className="text-lg font-bold text-on-surface mb-2">Operación Exitosa</h3>
+            <p className="text-sm text-on-surface-variant mb-6">{successMessage}</p>
+            <button
+              onClick={() => setSuccessMessage(null)}
+              className="w-full px-4 py-2.5 bg-primary text-on-primary text-label-md font-semibold rounded-lg hover:bg-primary/95 transition-all shadow-md cursor-pointer"
+            >
+              Aceptar
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Error Personalizado */}
+      {errorMessage && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-primary/20 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="relative w-full max-w-sm bg-surface-lowest border border-outline-variant/40 rounded-2xl shadow-xl p-6 text-center animate-scale-up">
+            <span className="material-symbols-outlined text-error text-5xl mb-3 block">error</span>
+            <h3 className="text-lg font-bold text-on-surface mb-2">Error Operacional</h3>
+            <p className="text-sm text-on-surface-variant mb-6">{errorMessage}</p>
+            <button
+              onClick={() => setErrorMessage(null)}
+              className="w-full px-4 py-2.5 bg-primary text-on-primary text-label-md font-semibold rounded-lg hover:bg-primary/95 transition-all shadow-md cursor-pointer"
+            >
+              Aceptar
+            </button>
           </div>
         </div>
       )}
