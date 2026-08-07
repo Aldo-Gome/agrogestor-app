@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+
+<html class="light" lang="es"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>AGRI-COMMAND - Command Center</title>
+<!-- Material Symbols -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Tailwind Config -->
+<script id="tailwind-config">
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+                "inverse-on-surface": "#f4f1de",
+                "secondary-fixed": "#b1f0ce",
+                "primary": "#012d1d",
+                "surface-container-highest": "#e6e3d0",
+                "surface-tint": "#3f6653",
+                "secondary-container": "#aeeecb",
+                "error-container": "#ffdad6",
+                "tertiary-fixed-dim": "#94d4b1",
+                "tertiary": "#002d1b",
+                "outline": "#717973",
+                "on-error": "#ffffff",
+                "tertiary-fixed": "#b0f1cc",
+                "primary-fixed-dim": "#a5d0b9",
+                "surface-variant": "#e6e3d0",
+                "inverse-surface": "#313124",
+                "surface-dim": "#dddbc8",
+                "surface-container-lowest": "#ffffff",
+                "on-tertiary-container": "#74b392",
+                "on-tertiary-fixed-variant": "#0c5136",
+                "error": "#ba1a1a",
+                "secondary-fixed-dim": "#95d4b3",
+                "surface-container-high": "#ece9d6",
+                "on-primary-fixed-variant": "#274e3d",
+                "on-primary-fixed": "#002114",
+                "primary-fixed": "#c1ecd4",
+                "on-tertiary": "#ffffff",
+                "on-secondary-fixed-variant": "#0e5138",
+                "on-primary-container": "#86af99",
+                "on-background": "#1c1c11",
+                "on-secondary-fixed": "#002114",
+                "surface-container-low": "#f7f4e1",
+                "tertiary-container": "#00452d",
+                "on-secondary-container": "#316e52",
+                "background": "#fdfae7",
+                "surface-container": "#f1eedb",
+                "on-error-container": "#93000a",
+                "primary-container": "#1b4332",
+                "surface": "#fdfae7",
+                "on-surface": "#1c1c11",
+                "outline-variant": "#c1c8c2",
+                "secondary": "#2c694e",
+                "inverse-primary": "#a5d0b9",
+                "on-secondary": "#ffffff",
+                "on-primary": "#ffffff",
+                "on-tertiary-fixed": "#002113",
+                "surface-bright": "#fdfae7",
+                "on-surface-variant": "#414844"
+        },
+        "borderRadius": {
+                "DEFAULT": "0.25rem",
+                "lg": "0.5rem",
+                "xl": "0.75rem",
+                "full": "9999px"
+        },
+        "spacing": {
+                "xl": "40px",
+                "xs": "4px",
+                "lg": "24px",
+                "md": "16px",
+                "sm": "8px",
+                "margin-mobile": "16px",
+                "gutter": "24px",
+                "container-max": "1280px",
+                "base": "8px"
+        },
+        "fontFamily": {
+                "headline-lg-mobile": [
+                        "Inter"
+                ],
+                "headline-md": [
+                        "Inter"
+                ],
+                "body-md": [
+                        "Inter"
+                ],
+                "body-lg": [
+                        "Inter"
+                ],
+                "label-md": [
+                        "Inter"
+                ],
+                "headline-lg": [
+                        "Inter"
+                ],
+                "display-lg": [
+                        "Inter"
+                ],
+                "caption": [
+                        "Inter"
+                ]
+        },
+        "fontSize": {
+                "headline-lg-mobile": [
+                        "24px",
+                        {
+                                "lineHeight": "32px",
+                                "fontWeight": "600"
+                        }
+                ],
+                "headline-md": [
+                        "24px",
+                        {
+                                "lineHeight": "32px",
+                                "fontWeight": "600"
+                        }
+                ],
+                "body-md": [
+                        "16px",
+                        {
+                                "lineHeight": "24px",
+                                "fontWeight": "400"
+                        }
+                ],
+                "body-lg": [
+                        "18px",
+                        {
+                                "lineHeight": "28px",
+                                "fontWeight": "400"
+                        }
+                ],
+                "label-md": [
+                        "14px",
+                        {
+                                "lineHeight": "20px",
+                                "fontWeight": "500"
+                        }
+                ],
+                "headline-lg": [
+                        "32px",
+                        {
+                                "lineHeight": "40px",
+                                "letterSpacing": "-0.01em",
+                                "fontWeight": "600"
+                        }
+                ],
+                "display-lg": [
+                        "48px",
+                        {
+                                "lineHeight": "56px",
+                                "letterSpacing": "-0.02em",
+                                "fontWeight": "700"
+                        }
+                ],
+                "caption": [
+                        "12px",
+                        {
+                                "lineHeight": "16px",
+                                "fontWeight": "400"
+                        }
+                ]
+        }
+},
+    },
+  }
+</script>
+<style>
+        /* Light Theme Styles */
+        .glass-panel {
+            background-color: rgba(253, 250, 231, 0.8);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(193, 200, 194, 0.5); /* outline-variant */
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+        }
+        
+        .light-gradient-bg {
+            background: linear-gradient(135deg, #fdfae7 0%, #ffffff 100%);
+        }
+        
+        /* Thin scrollbar for lists */
+        ::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(230, 227, 208, 0.5); 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(1, 45, 29, 0.3); 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(1, 45, 29, 0.6); 
+        }
+        
+        /* Scrollable Nav Tabs */
+        .scrollable-tabs::-webkit-scrollbar {
+            height: 6px;
+        }
+        .scrollable-tabs::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .scrollable-tabs::-webkit-scrollbar-thumb {
+            background: rgba(193, 200, 194, 0.5);
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="bg-background text-on-surface font-body-md h-screen overflow-hidden flex selection:bg-primary selection:text-on-primary light-gradient-bg">
+<!-- TopNavBar (Mobile Only / Utility on Desktop) -->
+<nav class="md:hidden flex justify-between items-center px-margin-mobile w-full sticky top-0 z-50 bg-surface/90 backdrop-blur-xl border-b border-outline-variant/30 w-full h-16 absolute top-0 left-0">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary" style="font-variation-settings: 'FILL' 1;">eco</span>
+<span class="font-headline-md text-headline-md font-bold text-primary tracking-widest">AGRI-COMMAND</span>
+</div>
+<div class="flex items-center gap-4 text-primary">
+<span class="material-symbols-outlined hover:text-primary-container hover:bg-surface-variant transition-all duration-300 rounded-full p-2 cursor-pointer active:scale-95 transition-transform" data-icon="search">search</span>
+<span class="material-symbols-outlined hover:text-primary-container hover:bg-surface-variant transition-all duration-300 rounded-full p-2 cursor-pointer active:scale-95 transition-transform" data-icon="menu">menu</span>
+</div>
+</nav>
+<!-- SideNavBar (Desktop) -->
+<aside class="hidden md:flex flex-col h-full py-8 gap-gutter bg-surface-container-lowest border-r border-outline-variant/30 shadow-sm w-64 h-screen fixed left-0 top-0 z-40">
+<!-- Header -->
+<div class="px-gutter flex items-center gap-4 mb-8">
+<div class="w-12 h-12 rounded-lg bg-surface flex items-center justify-center border border-outline-variant shadow-sm">
+<span class="material-symbols-outlined text-primary text-2xl" data-icon="agriculture" style="font-variation-settings: 'FILL' 1;">agriculture</span>
+</div>
+<div>
+<h1 class="font-headline-md text-headline-md text-primary font-bold tracking-wider">Agri-Business</h1>
+<p class="font-label-md text-label-md text-on-surface-variant">V-2.0.4</p>
+</div>
+</div>
+<!-- Navigation Tabs -->
+<nav class="flex-1 px-4 space-y-1 overflow-y-auto">
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-all duration-300 group" href="#">
+<span class="material-symbols-outlined group-hover:text-primary transition-colors" data-icon="home">home</span>
+<span class="font-label-md text-label-md">Inicio</span>
+</a>
+<!-- Active State for Main Nav -->
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg bg-primary-container text-on-primary-container shadow-sm group pointer-events-none" href="#">
+<span class="material-symbols-outlined" data-icon="dataset" style="font-variation-settings: 'FILL' 1;">dataset</span>
+<span class="font-label-md text-label-md font-bold">Catálogos Maestros</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-all duration-300 group" href="#">
+<span class="material-symbols-outlined group-hover:text-primary transition-colors" data-icon="pets">pets</span>
+<span class="font-label-md text-label-md">Hato y Animales</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-all duration-300 group" href="#">
+<span class="material-symbols-outlined group-hover:text-primary transition-colors" data-icon="grass">grass</span>
+<span class="font-label-md text-label-md">Potreros y Lotes</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-all duration-300 group" href="#">
+<span class="material-symbols-outlined group-hover:text-primary transition-colors" data-icon="inventory_2">inventory_2</span>
+<span class="font-label-md text-label-md">Bodega e Insumos</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-all duration-300 group" href="#">
+<span class="material-symbols-outlined group-hover:text-primary transition-colors" data-icon="vaccines">vaccines</span>
+<span class="font-label-md text-label-md">Alimentación y Sanidad</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-all duration-300 group" href="#">
+<span class="material-symbols-outlined group-hover:text-primary transition-colors" data-icon="water_drop">water_drop</span>
+<span class="font-label-md text-label-md">Producción Lechera</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-all duration-300 group" href="#">
+<span class="material-symbols-outlined group-hover:text-primary transition-colors" data-icon="point_of_sale">point_of_sale</span>
+<span class="font-label-md text-label-md">Ventas de Ganado</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-all duration-300 group" href="#">
+<span class="material-symbols-outlined group-hover:text-primary transition-colors" data-icon="group">group</span>
+<span class="font-label-md text-label-md">Gestión de Usuarios</span>
+</a>
+</nav>
+<!-- CTA -->
+<div class="px-4 mt-auto">
+<button class="w-full py-3 rounded-lg bg-primary text-on-primary font-label-md text-label-md font-bold uppercase tracking-wider hover:bg-primary/90 shadow-md transition-all duration-300 flex items-center justify-center gap-2">
+<span class="material-symbols-outlined" data-icon="add">add</span>
+                NEW REPORT
+            </button>
+</div>
+<!-- Footer -->
+<div class="px-4 pt-4 border-t border-outline-variant/50 flex justify-between">
+<a class="p-2 rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors" href="#" title="Settings">
+<span class="material-symbols-outlined" data-icon="settings">settings</span>
+</a>
+<a class="p-2 rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors" href="#" title="Support">
+<span class="material-symbols-outlined" data-icon="help">help</span>
+</a>
+</div>
+</aside>
+<!-- Main Content Area -->
+<main class="flex-1 md:ml-64 relative overflow-y-auto overflow-x-hidden pt-16 md:pt-0">
+<!-- Top Utility Bar (Desktop) -->
+<div class="hidden md:flex sticky top-0 z-30 h-16 w-full bg-surface-container-lowest/90 backdrop-blur-md border-b border-outline-variant/30 items-center justify-between px-margin-desktop">
+<div class="flex items-center gap-4 flex-1">
+<div class="relative w-96">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline" data-icon="search">search</span>
+<input class="w-full bg-surface-container border border-outline-variant rounded-full py-2 pl-10 pr-4 text-on-surface font-body-md focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/50 transition-all placeholder:text-outline" placeholder="Search global catalogs..." type="text"/>
+</div>
+</div>
+<div class="flex items-center gap-6">
+<div class="flex gap-4">
+<button class="text-on-surface-variant hover:text-primary transition-colors relative">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+<span class="absolute top-0 right-0 w-2 h-2 bg-error rounded-full"></span>
+</button>
+</div>
+<div class="h-8 w-px bg-outline-variant"></div>
+<div class="flex items-center gap-3 cursor-pointer group">
+<div class="text-right hidden lg:block">
+<p class="font-label-md text-label-md text-on-surface group-hover:text-primary transition-colors">Admin User</p>
+<p class="font-caption text-caption text-on-surface-variant">System Hub</p>
+</div>
+<img class="w-10 h-10 rounded-full border border-outline-variant object-cover group-hover:shadow-md transition-all" data-alt="A professional portrait avatar placeholder for an admin user profile, light mode." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCfIe8qEXpcyayI3Tev_m25yueLWERt4I_YFPmgAG8o9M1hMERTpR35UyAU3mov16Nh6rMMX-e4eily0ayozMSGpZq_orq2pp0_Eh86m5Am13FJXrsbmo7XUiVkX0GZz2WNt2cE_zjalb0EttXLPX315Fmm0C3i6zWqGwna-BCuJ6lk2NIYAFBitw2IhoU6zc6mkSY8-xzZigSYsh2fzq73uyy6cWR3uNRV7uTaqufS6fE6BsFcUjzW"/>
+</div>
+</div>
+</div>
+<!-- Dashboard Canvas -->
+<div class="p-margin-mobile md:px-[48px] md:py-[48px] max-w-container-max mx-auto space-y-gutter">
+<!-- Header Section -->
+<header class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+<div>
+<h2 class="font-headline-lg-mobile md:font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface mb-2 tracking-tight">System Catalogs</h2>
+<p class="font-body-lg text-body-lg text-on-surface-variant max-w-2xl">Manage master taxonomies and classification nodes across the agricultural network.</p>
+</div>
+<div class="flex gap-3">
+<button class="px-6 py-2 rounded-lg bg-surface border border-outline-variant text-on-surface font-label-md text-label-md hover:border-primary hover:text-primary transition-all duration-300 flex items-center gap-2 group shadow-sm">
+<span class="material-symbols-outlined text-[20px] group-hover:text-primary" data-icon="sync">sync</span>
+                        Sync Nodes
+                    </button>
+<button class="px-6 py-2 rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:bg-primary/90 shadow-md transition-all duration-300 flex items-center gap-2">
+<span class="material-symbols-outlined text-[20px]" data-icon="add_circle">add_circle</span>
+                        New Node
+                    </button>
+</div>
+</header>
+<!-- Main Layout Grid -->
+<div class="grid grid-cols-1 md:grid-cols-12 gap-gutter">
+<!-- Left Column: Core Catalogs (Spans 8 cols on desktop) -->
+<div class="md:col-span-8 flex flex-col gap-gutter">
+<!-- Functional Navigation Tabs (Replicating Image 3) -->
+<div class="w-full border-b border-outline-variant/30 overflow-hidden">
+<div class="flex gap-8 overflow-x-auto scrollable-tabs pb-2 pt-2 px-2">
+<button class="font-label-md text-label-md text-on-surface-variant hover:text-on-surface whitespace-nowrap transition-colors px-1 py-2">Especies</button>
+<button class="font-label-md text-label-md text-on-surface-variant hover:text-on-surface whitespace-nowrap transition-colors px-1 py-2">Razas</button>
+<button class="font-label-md text-label-md text-on-surface-variant hover:text-on-surface whitespace-nowrap transition-colors px-1 py-2">Categorías</button>
+<button class="font-label-md text-label-md text-on-surface-variant hover:text-on-surface whitespace-nowrap transition-colors px-1 py-2">Propósitos</button>
+<button class="font-label-md text-label-md text-primary font-semibold whitespace-nowrap border-b-2 border-primary px-1 py-2 bg-primary-fixed/30 rounded-t-sm">Potreros / Lotes</button>
+<button class="font-label-md text-label-md text-on-surface-variant hover:text-on-surface whitespace-nowrap transition-colors px-1 py-2">Cargos</button>
+<button class="font-label-md text-label-md text-on-surface-variant hover:text-on-surface whitespace-nowrap transition-colors px-1 py-2">Roles</button>
+<button class="font-label-md text-label-md text-on-surface-variant hover:text-on-surface whitespace-nowrap transition-colors px-1 py-2">Cat. Insumos</button>
+<button class="font-label-md text-label-md text-on-surface-variant hover:text-on-surface whitespace-nowrap transition-colors px-1 py-2">Insumos</button>
+<button class="font-label-md text-label-md text-on-surface-variant hover:text-on-surface whitespace-nowrap transition-colors px-1 py-2">Unidades</button>
+</div>
+</div>
+<!-- Especies & Razas Hub (Featured Node) -->
+<section class="glass-panel rounded-xl p-6 relative overflow-hidden group bg-surface-container-lowest">
+<div class="flex justify-between items-start mb-6 border-b border-outline-variant/30 pb-4">
+<div class="flex items-center gap-3">
+<div class="p-2 rounded-lg bg-secondary-container border border-outline-variant/50">
+<span class="material-symbols-outlined text-secondary" data-icon="hub" style="font-variation-settings: 'FILL' 1;">hub</span>
+</div>
+<div>
+<h3 class="font-headline-md text-headline-md text-on-surface">Taxonomy Core</h3>
+<p class="font-caption text-caption text-secondary uppercase tracking-widest">Especies &amp; Razas</p>
+</div>
+</div>
+<span class="px-3 py-1 rounded-full bg-secondary-container text-secondary font-caption text-caption flex items-center gap-2 border border-outline-variant/30 shadow-sm">
+<span class="w-2 h-2 rounded-full bg-secondary animate-pulse"></span>
+                                Active
+                            </span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6 relative z-10">
+<!-- Especies Module -->
+<div class="bg-surface rounded-lg p-5 border border-outline-variant shadow-sm hover:border-primary transition-all duration-300">
+<div class="flex justify-between items-center mb-5">
+<h4 class="font-label-md text-label-md font-bold text-on-surface flex items-center gap-2">
+<span class="material-symbols-outlined text-primary" data-icon="category">category</span>
+                                        Especies
+                                    </h4>
+<span class="font-caption text-caption text-on-surface-variant bg-surface-container px-2 py-1 rounded-full border border-outline-variant/50">12 Nodes</span>
+</div>
+<div class="space-y-3">
+<div class="flex justify-between items-center text-sm bg-surface-container-low p-2 rounded border border-outline-variant/20">
+<span class="text-on-surface font-body-md font-medium">Bovino</span>
+<span class="text-primary font-semibold text-xs bg-primary-fixed px-2 py-0.5 rounded-full">84%</span>
+</div>
+<div class="flex justify-between items-center text-sm bg-surface-container-low p-2 rounded border border-outline-variant/20">
+<span class="text-on-surface font-body-md font-medium">Equino</span>
+<span class="text-secondary font-semibold text-xs bg-secondary-fixed px-2 py-0.5 rounded-full">12%</span>
+</div>
+<div class="flex justify-between items-center text-sm bg-surface-container-low p-2 rounded border border-outline-variant/20">
+<span class="text-on-surface font-body-md font-medium">Porcino</span>
+<span class="text-on-surface-variant font-semibold text-xs bg-surface-container-highest px-2 py-0.5 rounded-full">4%</span>
+</div>
+</div>
+<button class="mt-4 w-full py-2 text-center text-primary font-label-md font-semibold hover:bg-primary-fixed/20 rounded transition-colors">View All Especies</button>
+</div>
+<!-- Razas Module -->
+<div class="bg-surface rounded-lg p-5 border border-outline-variant shadow-sm hover:border-primary transition-all duration-300">
+<div class="flex justify-between items-center mb-5">
+<h4 class="font-label-md text-label-md font-bold text-on-surface flex items-center gap-2">
+<span class="material-symbols-outlined text-primary" data-icon="account_tree">account_tree</span>
+                                        Razas
+                                    </h4>
+<span class="font-caption text-caption text-on-surface-variant bg-surface-container px-2 py-1 rounded-full border border-outline-variant/50">48 Nodes</span>
+</div>
+<div class="space-y-3">
+<div class="flex justify-between items-center text-sm bg-surface-container-low p-2 rounded border border-outline-variant/20">
+<span class="text-on-surface font-body-md font-medium">Holstein</span>
+<span class="text-primary font-semibold text-xs bg-primary-fixed px-2 py-0.5 rounded-full">+12</span>
+</div>
+<div class="flex justify-between items-center text-sm bg-surface-container-low p-2 rounded border border-outline-variant/20">
+<span class="text-on-surface font-body-md font-medium">Angus</span>
+<span class="text-primary font-semibold text-xs bg-primary-fixed px-2 py-0.5 rounded-full">+5</span>
+</div>
+<div class="flex justify-between items-center text-sm bg-surface-container-low p-2 rounded border border-outline-variant/20">
+<span class="text-on-surface font-body-md font-medium">Brahman</span>
+<span class="text-on-surface-variant font-semibold text-xs bg-surface-container-highest px-2 py-0.5 rounded-full">--</span>
+</div>
+</div>
+<button class="mt-4 w-full py-2 text-center text-primary font-label-md font-semibold hover:bg-primary-fixed/20 rounded transition-colors">View All Razas</button>
+</div>
+</div>
+</section>
+</div>
+<!-- Right Column: Status & Secondary Info (Spans 4 cols on desktop) -->
+<div class="md:col-span-4 flex flex-col gap-gutter">
+<!-- Catalog Integrity Log -->
+<section class="glass-panel rounded-xl p-5 flex-1 bg-surface-container-lowest">
+<div class="border-b border-outline-variant/30 pb-3 mb-4 flex justify-between items-center">
+<h3 class="font-label-md text-label-md text-on-surface uppercase tracking-wider font-bold">Integrity Log</h3>
+<span class="material-symbols-outlined text-outline text-sm" data-icon="history">history</span>
+</div>
+<ul class="space-y-4 max-h-[400px] overflow-y-auto pr-2">
+<!-- Log Item 1 -->
+<li class="flex gap-3 bg-surface p-3 rounded border border-outline-variant/30 shadow-sm">
+<div class="mt-1">
+<div class="w-2 h-2 rounded-full bg-primary shadow-sm"></div>
+</div>
+<div>
+<p class="font-caption text-caption text-on-surface font-medium">Raza 'Holstein' parameters updated.</p>
+<p class="font-caption text-caption text-on-surface-variant font-mono text-[10px] mt-1">SYSTEM_ADMIN - 12m ago</p>
+</div>
+</li>
+<!-- Log Item 2 -->
+<li class="flex gap-3 bg-surface p-3 rounded border border-outline-variant/30 shadow-sm">
+<div class="mt-1">
+<div class="w-2 h-2 rounded-full bg-secondary shadow-sm"></div>
+</div>
+<div>
+<p class="font-caption text-caption text-on-surface font-medium">New node added to 'Causas Muerte'.</p>
+<p class="font-caption text-caption text-on-surface-variant font-mono text-[10px] mt-1">USER_JDOE - 1h ago</p>
+</div>
+</li>
+<!-- Log Item 3 -->
+<li class="flex gap-3 bg-surface p-3 rounded border border-outline-variant/30 shadow-sm opacity-70">
+<div class="mt-1">
+<div class="w-2 h-2 rounded-full bg-outline"></div>
+</div>
+<div>
+<p class="font-caption text-caption text-on-surface font-medium">Full taxonomy sync completed.</p>
+<p class="font-caption text-caption text-on-surface-variant font-mono text-[10px] mt-1">SYSTEM_AUTO - 4h ago</p>
+</div>
+</li>
+<!-- Log Item 4 -->
+<li class="flex gap-3 bg-surface p-3 rounded border border-outline-variant/30 shadow-sm opacity-70">
+<div class="mt-1">
+<div class="w-2 h-2 rounded-full bg-outline"></div>
+</div>
+<div>
+<p class="font-caption text-caption text-on-surface font-medium">Category 'Lotes' updated.</p>
+<p class="font-caption text-caption text-on-surface-variant font-mono text-[10px] mt-1">SYSTEM_AUTO - 6h ago</p>
+</div>
+</li>
+</ul>
+</section>
+</div>
+</div>
+</div>
+</main>
+</body></html>
