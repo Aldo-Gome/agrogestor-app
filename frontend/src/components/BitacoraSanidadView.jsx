@@ -1,7 +1,10 @@
 import { useState, useEffect } from 'react';
+import { useAuth } from '../context/AuthContext';
+import { ROLES } from '../config/roles';
 import api from '../services/api';
 
 export default function BitacoraSanidadView() {
+  const { usuario } = useAuth();
   const [view, setView] = useState('list'); // 'list' or 'form'
   const [bitacoras, setBitacoras] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -10,6 +13,7 @@ export default function BitacoraSanidadView() {
   const [fecha, setFecha] = useState(new Date().toISOString().split('T')[0]);
   const [idTipoEvento, setIdTipoEvento] = useState('');
   const [idEmpleado, setIdEmpleado] = useState('');
+  const [idLote, setIdLote] = useState('');
   const [observacion, setObservacion] = useState('');
   const [detalles, setDetalles] = useState([]);
 
@@ -18,6 +22,9 @@ export default function BitacoraSanidadView() {
   const [empleados, setEmpleados] = useState([]);
   const [animales, setAnimales] = useState([]);
   const [insumos, setInsumos] = useState([]);
+  const [lotes, setLotes] = useState([]);
+
+  const esSanidad = usuario?.rol === ROLES.SANIDAD;
 
   useEffect(() => {
     if (view === 'list') {
@@ -26,6 +33,40 @@ export default function BitacoraSanidadView() {
       fetchCatalogs();
     }
   }, [view]);
+
+  // Bug 4: Auto-seleccionar al responsable logueado
+  useEffect(() => {
+    if (esSanidad && empleados.length > 0 && !idEmpleado) {
+      const emp = empleados.find(
+        (e) => e.nombres?.toLowerCase().includes(usuario.nombres?.toLowerCase())
+      );
+      if (emp) setIdEmpleado(String(emp.id_empleado));
+    }
+  }, [empleados]);
+
+  // Bug 3: Auto-llenar animales del lote seleccionado
+  useEffect(() => {
+    if (idLote && animales.length > 0) {
+      const animalesDelLote = animales.filter(
+        (a) => String(a.id_lote_actual) === String(idLote)
+      );
+      if (animalesDelLote.length > 0) {
+        setDetalles(
+          animalesDelLote.map((a) => ({
+            id_animal: String(a.id_animal),
+            id_insumo: '',
+            dosis_aplicada: '',
+            proxima_aplicacion: '',
+            observacion: '',
+          }))
+        );
+      } else {
+        setDetalles([]);
+      }
+    } else if (!idLote) {
+      setDetalles([]);
+    }
+  }, [idLote]);
 
   const fetchBitacoras = async () => {
     setLoading(true);
@@ -41,16 +82,18 @@ export default function BitacoraSanidadView() {
 
   const fetchCatalogs = async () => {
     try {
-      const [evtRes, empRes, aniRes, insRes] = await Promise.all([
+      const [evtRes, empRes, aniRes, insRes, lotRes] = await Promise.all([
         api.get('/tipos-evento-sanitario'),
         api.get('/empleados'),
         api.get('/animales'),
-        api.get('/insumos')
+        api.get('/insumos'),
+        api.get('/lotes'),
       ]);
       setTiposEvento(evtRes.data.data || evtRes.data || []);
       setEmpleados(empRes.data.data || empRes.data || []);
       setAnimales(aniRes.data.data || aniRes.data || []);
       setInsumos(insRes.data.data || insRes.data || []);
+      setLotes(lotRes.data.data || lotRes.data || []);
     } catch (error) {
       console.error('Error fetching catalogs', error);
     }
@@ -103,6 +146,7 @@ export default function BitacoraSanidadView() {
     setFecha(new Date().toISOString().split('T')[0]);
     setIdTipoEvento('');
     setIdEmpleado('');
+    setIdLote('');
     setObservacion('');
     setDetalles([]);
   };
@@ -119,7 +163,7 @@ export default function BitacoraSanidadView() {
 
         <form onSubmit={handleSubmit} className="space-y-8 flex-1">
           {/* Maestro */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 p-4 border border-outline-variant/30 rounded-xl bg-surface-container-lowest shadow-sm">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 p-4 border border-outline-variant/30 rounded-xl bg-surface-container-lowest shadow-sm">
             <div>
               <label className="block text-label-sm font-bold text-on-surface-variant mb-1">Fecha *</label>
               <input type="date" value={fecha} onChange={e => setFecha(e.target.value)} required className="w-full p-2.5 border border-outline-variant/50 rounded bg-surface focus:border-primary outline-none transition-colors" />
@@ -133,9 +177,29 @@ export default function BitacoraSanidadView() {
             </div>
             <div>
               <label className="block text-label-sm font-bold text-on-surface-variant mb-1">Responsable *</label>
-              <select value={idEmpleado} onChange={e => setIdEmpleado(e.target.value)} required className="w-full p-2.5 border border-outline-variant/50 rounded bg-surface focus:border-primary outline-none transition-colors">
-                <option value="">Seleccione...</option>
-                {empleados.map(e => <option key={e.id_empleado} value={e.id_empleado}>{e.nombres} {e.apellidos}</option>)}
+              {esSanidad ? (
+                <input
+                  type="text"
+                  readOnly
+                  className="w-full p-2.5 border border-outline-variant/50 rounded bg-surface-high cursor-not-allowed"
+                  value={
+                    empleados.find((e) => String(e.id_empleado) === String(idEmpleado))
+                      ? `${empleados.find((e) => String(e.id_empleado) === String(idEmpleado)).nombres} ${empleados.find((e) => String(e.id_empleado) === String(idEmpleado)).apellidos}`
+                      : usuario?.nombres || 'Cargando...'
+                  }
+                />
+              ) : (
+                <select value={idEmpleado} onChange={e => setIdEmpleado(e.target.value)} required className="w-full p-2.5 border border-outline-variant/50 rounded bg-surface focus:border-primary outline-none transition-colors">
+                  <option value="">Seleccione...</option>
+                  {empleados.map(e => <option key={e.id_empleado} value={e.id_empleado}>{e.nombres} {e.apellidos}</option>)}
+                </select>
+              )}
+            </div>
+            <div>
+              <label className="block text-label-sm font-bold text-on-surface-variant mb-1">Lote (Auto-llenar)</label>
+              <select value={idLote} onChange={e => setIdLote(e.target.value)} className="w-full p-2.5 border border-outline-variant/50 rounded bg-surface focus:border-primary outline-none transition-colors">
+                <option value="">Ninguno</option>
+                {lotes.map(l => <option key={l.id_lote} value={l.id_lote}>{l.nombre_lote}</option>)}
               </select>
             </div>
             <div>

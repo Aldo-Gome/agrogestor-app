@@ -1,7 +1,10 @@
 import { useState, useEffect } from 'react';
+import { useAuth } from '../context/AuthContext';
+import { ROLES } from '../config/roles';
 import api from '../services/api';
 
 export default function BitacoraAlimentacionView() {
+  const { usuario } = useAuth();
   const [view, setView] = useState('list'); // 'list' or 'form'
   const [bitacoras, setBitacoras] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -19,6 +22,8 @@ export default function BitacoraAlimentacionView() {
   const [animales, setAnimales] = useState([]);
   const [insumos, setInsumos] = useState([]);
 
+  const esSanidad = usuario?.rol === ROLES.SANIDAD;
+
   useEffect(() => {
     if (view === 'list') {
       fetchBitacoras();
@@ -26,6 +31,34 @@ export default function BitacoraAlimentacionView() {
       fetchCatalogs();
     }
   }, [view]);
+
+  // Bug 4: Auto-seleccionar al responsable logueado
+  useEffect(() => {
+    if (esSanidad && empleados.length > 0 && !idEmpleado) {
+      const emp = empleados.find(
+        (e) => e.nombres?.toLowerCase().includes(usuario.nombres?.toLowerCase())
+      );
+      if (emp) setIdEmpleado(String(emp.id_empleado));
+    }
+  }, [empleados]);
+
+  // Bug 3: Auto-llenar animales del lote seleccionado
+  useEffect(() => {
+    if (idLote && animales.length > 0) {
+      const animalesDelLote = animales.filter(
+        (a) => String(a.id_lote_actual) === String(idLote)
+      );
+      if (animalesDelLote.length > 0) {
+        setDetalles(
+          animalesDelLote.map((a) => ({ id_animal: String(a.id_animal), id_insumo: '', cantidad_suministrada: '' }))
+        );
+      } else {
+        setDetalles([]);
+      }
+    } else if (!idLote) {
+      setDetalles([]);
+    }
+  }, [idLote]);
 
   const fetchBitacoras = async () => {
     setLoading(true);
@@ -121,10 +154,23 @@ export default function BitacoraAlimentacionView() {
             </div>
             <div>
               <label className="block text-label-sm font-bold text-on-surface-variant mb-1">Responsable *</label>
-              <select value={idEmpleado} onChange={e => setIdEmpleado(e.target.value)} required className="w-full p-2.5 border border-outline-variant/50 rounded bg-surface focus:border-primary outline-none transition-colors">
-                <option value="">Seleccione...</option>
-                {empleados.map(e => <option key={e.id_empleado} value={e.id_empleado}>{e.nombres} {e.apellidos}</option>)}
-              </select>
+              {esSanidad ? (
+                <input
+                  type="text"
+                  readOnly
+                  className="w-full p-2.5 border border-outline-variant/50 rounded bg-surface-high cursor-not-allowed"
+                  value={
+                    empleados.find((e) => String(e.id_empleado) === String(idEmpleado))
+                      ? `${empleados.find((e) => String(e.id_empleado) === String(idEmpleado)).nombres} ${empleados.find((e) => String(e.id_empleado) === String(idEmpleado)).apellidos}`
+                      : usuario?.nombres || 'Cargando...'
+                  }
+                />
+              ) : (
+                <select value={idEmpleado} onChange={e => setIdEmpleado(e.target.value)} required className="w-full p-2.5 border border-outline-variant/50 rounded bg-surface focus:border-primary outline-none transition-colors">
+                  <option value="">Seleccione...</option>
+                  {empleados.map(e => <option key={e.id_empleado} value={e.id_empleado}>{e.nombres} {e.apellidos}</option>)}
+                </select>
+              )}
             </div>
             <div>
               <label className="block text-label-sm font-bold text-on-surface-variant mb-1">Lote (Opcional)</label>

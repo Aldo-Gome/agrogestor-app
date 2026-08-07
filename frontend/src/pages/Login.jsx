@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import bullImg from '../assets/brahman-bull.png';
 import logoImg from '../assets/agrogestor-logo.png';
 
 export default function Login() {
   const navigate = useNavigate();
+  const { login } = useAuth();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -20,8 +22,7 @@ export default function Login() {
 
     try {
       const res = await api.post('/login', { username, password });
-      localStorage.setItem('token', res.data.token);
-      localStorage.setItem('usuario', JSON.stringify(res.data.usuario));
+      login(res.data.token, res.data.usuario);
       navigate('/');
     } catch (err) {
       if (err.response?.status === 401) {

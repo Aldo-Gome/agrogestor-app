@@ -1,11 +1,14 @@
 import { useEffect, useState, Fragment } from 'react';
 import { Dialog, Transition } from '@headlessui/react';
+import { useAuth } from '../context/AuthContext';
+import { ROLES } from '../config/roles';
 import api from '../services/api';
 import SearchableSelect from '../components/SearchableSelect';
 
 const detalleVacio = () => ({ id_animal: '', litros_producidos: '' });
 
 export default function ProduccionLechera() {
+  const { usuario } = useAuth();
   const [tab, setTab] = useState('entregas'); // 'entregas' | 'cortes'
 
   // Catálogos de apoyo para los selects
@@ -72,9 +75,30 @@ export default function ProduccionLechera() {
   const [entregaDetalle, setEntregaDetalle] = useState(null);
   const [cargandoDetalle, setCargandoDetalle] = useState(false);
 
+  const esOrdenador = usuario?.rol === ROLES.ORDENADOR;
+
   useEffect(() => {
     fetchTodo();
   }, [filtros, pagina]);
+
+  // Bug 1: Auto-seleccionar al ordeñador logueado como responsable
+  useEffect(() => {
+    if (esOrdenador && empleados.length > 0 && !formEntrega.id_empleado_responsable) {
+      const empleadoOrdenador = empleados.find(
+        (e) => `${e.nombres} ${e.apellidos}`.toLowerCase().includes(usuario.nombres?.toLowerCase())
+      );
+      if (empleadoOrdenador) {
+        setFormEntrega((prev) => ({ ...prev, id_empleado_responsable: empleadoOrdenador.id_empleado }));
+      }
+    }
+  }, [empleados]);
+
+  // Bug 2: Auto-seleccionar al usuario logueado en cortes de pago
+  useEffect(() => {
+    if (usuario?.id_usuario && !formCorte.id_usuario) {
+      setFormCorte((prev) => ({ ...prev, id_usuario: usuario.id_usuario }));
+    }
+  }, [usuario]);
 
   async function fetchTodo() {
     setLoading(true);
@@ -83,14 +107,13 @@ export default function ProduccionLechera() {
         Object.entries(filtros).filter(([_, v]) => v !== '')
       );
 
-      const [rEntregas, rCortes, rLotes, rEmpleados, rAnimales, rUsuarios] =
+      const [rEntregas, rCortes, rLotes, rEmpleados, rAnimales] =
         await Promise.allSettled([
           api.get('/entregas-leche', { params: { ...filtrosLimpios, page: pagina } }),
           api.get('/cortes-pago-leche'),
           api.get('/lotes'),
           api.get('/empleados'),
           api.get('/animales'),
-          api.get('/usuarios'),
         ]);
 
       if (rEntregas.status === 'fulfilled') {
@@ -102,7 +125,6 @@ export default function ProduccionLechera() {
       if (rLotes.status === 'fulfilled') setLotes(rLotes.value.data?.data ?? []);
       if (rEmpleados.status === 'fulfilled') setEmpleados(rEmpleados.value.data?.data ?? []);
       if (rAnimales.status === 'fulfilled') setAnimales(rAnimales.value.data?.data ?? []);
-      if (rUsuarios.status === 'fulfilled') setUsuarios(rUsuarios.value.data?.data ?? []);
     } finally {
       setLoading(false);
     }
@@ -395,14 +417,27 @@ export default function ProduccionLechera() {
 
               <div>
                 <label className={labelClass}>Empleado Responsable</label>
-                <SearchableSelect
-                  options={empleados}
-                  value={formEntrega.id_empleado_responsable}
-                  onChange={(valor) => setFormEntrega({ ...formEntrega, id_empleado_responsable: valor })}
-                  getOptionLabel={(emp) => `${emp.nombres} ${emp.apellidos}`}
-                  getOptionValue={(emp) => emp.id_empleado}
-                  placeholder="Selecciona un empleado"
-                />
+                {esOrdenador ? (
+                  <input
+                    type="text"
+                    readOnly
+                    className={inputClass + ' bg-surface-high cursor-not-allowed'}
+                    value={
+                      empleados.find((e) => String(e.id_empleado) === String(formEntrega.id_empleado_responsable))
+                        ? `${empleados.find((e) => String(e.id_empleado) === String(formEntrega.id_empleado_responsable)).nombres} ${empleados.find((e) => String(e.id_empleado) === String(formEntrega.id_empleado_responsable)).apellidos}`
+                        : usuario?.nombres || 'Cargando...'
+                    }
+                  />
+                ) : (
+                  <SearchableSelect
+                    options={empleados.filter((e) => e.cargo?.nombre_cargo?.toLowerCase().includes('ordeñador') || e.cargo?.nombre_cargo?.toLowerCase().includes('ordenador')  || true)}
+                    value={formEntrega.id_empleado_responsable}
+                    onChange={(valor) => setFormEntrega({ ...formEntrega, id_empleado_responsable: valor })}
+                    getOptionLabel={(emp) => `${emp.nombres} ${emp.apellidos}`}
+                    getOptionValue={(emp) => emp.id_empleado}
+                    placeholder="Selecciona un empleado"
+                  />
+                )}
               </div>
 
               <div className="pt-2 border-t border-outline-variant/30">
@@ -702,19 +737,13 @@ export default function ProduccionLechera() {
               </div>
               <div>
                 <label className={labelClass}>Generado por</label>
-                <select
-                  required
-                  className={inputClass}
-                  value={formCorte.id_usuario}
-                  onChange={(e) => setFormCorte({ ...formCorte, id_usuario: e.target.value })}
-                >
-                  <option value="">Selecciona un usuario</option>
-                  {usuarios.map((u) => (
-                    <option key={u.id_usuario} value={u.id_usuario}>
-                      {u.username}
-                    </option>
-                  ))}
-                </select>
+                <input
+                  type="text"
+                  readOnly
+                  className={inputClass + ' bg-surface-high cursor-not-allowed'}
+                  value={usuario?.nombres ? `${usuario.nombres} ${usuario.apellidos || ''}`.trim() : usuario?.username || 'Usuario'}
+                />
+                <input type="hidden" value={formCorte.id_usuario} />
               </div>
 
               <button

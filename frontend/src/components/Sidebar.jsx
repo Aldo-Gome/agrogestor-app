@@ -1,6 +1,6 @@
 import { NavLink, useNavigate } from 'react-router-dom';
-import { useState } from 'react';
-import api from '../services/api';
+import { useAuth } from '../context/AuthContext';
+import { hasAccess } from '../config/roles';
 import logoImg from '../assets/agrogestor-logo.png';
 
 const navigation = [
@@ -17,19 +17,14 @@ const navigation = [
 
 export default function Sidebar() {
   const navigate = useNavigate();
-  const [loggingOut, setLoggingOut] = useState(false);
+  const { usuario, logout } = useAuth();
+
+  const rol = usuario?.rol;
+
+  const filteredNavigation = navigation.filter((item) => hasAccess(rol, item.path));
 
   async function handleLogout() {
-    setLoggingOut(true);
-    try {
-      await api.post('/logout');
-    } catch {
-      // Token may already be invalid — proceed with cleanup
-    } finally {
-      localStorage.removeItem('token');
-      localStorage.removeItem('usuario');
-      navigate('/login');
-    }
+    await logout(navigate);
   }
 
   return (
@@ -43,7 +38,7 @@ export default function Sidebar() {
       </div>
 
       <nav className="flex-1 px-4 space-y-1 overflow-y-auto">
-        {navigation.map((item) => (
+        {filteredNavigation.map((item) => (
           <NavLink
             key={item.name}
             to={item.path}
@@ -82,8 +77,7 @@ export default function Sidebar() {
         </div>
         <button
           onClick={handleLogout}
-          disabled={loggingOut}
-          className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium text-on-surface-variant hover:text-error hover:bg-error-container/40 transition-all disabled:opacity-50"
+          className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium text-on-surface-variant hover:text-error hover:bg-error-container/40 transition-all"
           title="Cerrar sesión"
         >
           <span className="material-symbols-outlined text-xl">logout</span>
