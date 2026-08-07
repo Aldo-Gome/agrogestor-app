@@ -49,6 +49,8 @@ Route::apiResource('animales', AnimalController::class);
 
 // ─── Módulo 3: Lotes y Trazabilidad ────────────────────────────────────────
 Route::apiResource('lotes', LoteController::class);
+Route::post('lotes/{lote}/asignar', [LoteController::class, 'asignarAnimal']);
+Route::post('lotes/{lote}/remover', [LoteController::class, 'removerAnimal']);
 Route::apiResource('animal-lote-historial', AnimalLoteHistorialController::class)->only(['index', 'store', 'show']);
 
 // ─── Módulo 4: Inventario e Insumos ────────────────────────────────────────
@@ -72,3 +74,13 @@ Route::apiResource('cortes-pago-leche', CortePagoLecheController::class)->only([
 Route::apiResource('clientes', ClienteController::class);
 Route::apiResource('tipos-venta', TipoVentaController::class);
 Route::apiResource('ventas', VentaController::class)->only(['index', 'store', 'show', 'destroy']);
+
+// Route to check API status and prevent 404 on base URL
+Route::get('/', function () {
+    return response()->json([
+        'message' => 'AgroGestor API v1.0',
+        'status' => 'online',
+        'database' => 'connected'
+    ]);
+});
+

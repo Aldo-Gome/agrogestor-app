@@ -567,6 +567,110 @@ BEGIN
     COMMIT;
 END$$
 
+-- CRUD: Insertar Insumo
+CREATE PROCEDURE sp_insertar_insumo (
+    IN p_nombre_insumo VARCHAR(100),
+    IN p_id_categoria_insumo INT,
+    IN p_id_unidad_medida INT,
+    IN p_stock_actual DECIMAL(10,2),
+    IN p_stock_minimo DECIMAL(10,2),
+    IN p_costo_unitario_promedio DECIMAL(10,2),
+    IN p_estado_insumo ENUM('activo', 'inactivo')
+)
+BEGIN
+    INSERT INTO insumo (
+        nombre_insumo, id_categoria_insumo, id_unidad_medida, 
+        stock_actual, stock_minimo, costo_unitario_promedio, estado_insumo
+    )
+    VALUES (
+        p_nombre_insumo, p_id_categoria_insumo, p_id_unidad_medida, 
+        p_stock_actual, p_stock_minimo, p_costo_unitario_promedio, p_estado_insumo
+    );
+END$$
+
+-- CRUD: Actualizar Insumo
+CREATE PROCEDURE sp_actualizar_insumo (
+    IN p_id_insumo INT,
+    IN p_nombre_insumo VARCHAR(100),
+    IN p_id_categoria_insumo INT,
+    IN p_id_unidad_medida INT,
+    IN p_stock_actual DECIMAL(10,2),
+    IN p_stock_minimo DECIMAL(10,2),
+    IN p_costo_unitario_promedio DECIMAL(10,2),
+    IN p_estado_insumo ENUM('activo', 'inactivo')
+)
+BEGIN
+    UPDATE insumo
+    SET nombre_insumo = p_nombre_insumo,
+        id_categoria_insumo = p_id_categoria_insumo,
+        id_unidad_medida = p_id_unidad_medida,
+        stock_actual = p_stock_actual,
+        stock_minimo = p_stock_minimo,
+        costo_unitario_promedio = p_costo_unitario_promedio,
+        estado_insumo = p_estado_insumo
+    WHERE id_insumo = p_id_insumo;
+END$$
+
+-- CRUD: Baja/Desactivar Insumo
+CREATE PROCEDURE sp_baja_insumo (
+    IN p_id_insumo INT
+)
+BEGIN
+    UPDATE insumo
+    SET estado_insumo = 'inactivo'
+    WHERE id_insumo = p_id_insumo;
+END$$
+
+-- TRANSACCIONAL: Registrar Movimiento de Inventario
+CREATE PROCEDURE sp_registrar_movimiento_inventario (
+    IN p_id_insumo INT,
+    IN p_tipo_movimiento ENUM('entrada','salida','ajuste'),
+    IN p_cantidad DECIMAL(10,2),
+    IN p_costo_unitario DECIMAL(10,2),
+    IN p_fecha_movimiento DATETIME,
+    IN p_origen_modulo ENUM('compra','alimentacion','sanidad','ajuste_manual','venta'),
+    IN p_referencia_id INT,
+    IN p_id_usuario INT,
+    IN p_observacion VARCHAR(200)
+)
+BEGIN
+    START TRANSACTION;
+    
+    -- 1. Insertar el movimiento en la bitácora
+    INSERT INTO movimiento_inventario (
+        id_insumo, tipo_movimiento, cantidad, costo_unitario, 
+        fecha_movimiento, origen_modulo, referencia_id, id_usuario, observacion
+    ) VALUES (
+        p_id_insumo, p_tipo_movimiento, p_cantidad, p_costo_unitario, 
+        COALESCE(p_fecha_movimiento, CURRENT_TIMESTAMP), p_origen_modulo, p_referencia_id, p_id_usuario, p_observacion
+    );
+    
+    -- 2. Actualizar el stock del insumo y el costo promedio si es una entrada
+    -- (Solo actualizamos si no viene de alimentación o sanidad, que ya tienen triggers)
+    IF p_origen_modulo IN ('compra', 'ajuste_manual', 'venta') THEN
+        IF p_tipo_movimiento = 'entrada' THEN
+            UPDATE insumo 
+            SET costo_unitario_promedio = CASE 
+                    WHEN (stock_actual + p_cantidad) > 0 THEN ((stock_actual * costo_unitario_promedio) + (p_cantidad * p_costo_unitario)) / (stock_actual + p_cantidad)
+                    ELSE p_costo_unitario
+                END,
+                stock_actual = stock_actual + p_cantidad
+            WHERE id_insumo = p_id_insumo;
+        ELSEIF p_tipo_movimiento = 'salida' THEN
+            UPDATE insumo 
+            SET stock_actual = stock_actual - p_cantidad
+            WHERE id_insumo = p_id_insumo;
+        ELSEIF p_tipo_movimiento = 'ajuste' THEN
+            -- En caso de ajuste manual, p_cantidad es el incremento/decremento neto
+            UPDATE insumo 
+            SET stock_actual = stock_actual + p_cantidad
+            WHERE id_insumo = p_id_insumo;
+        END IF;
+    END IF;
+    
+    COMMIT;
+END$$
+
 DELIMITER ;
 
 -- =====================================================================================

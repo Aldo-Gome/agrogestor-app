@@ -22,19 +22,19 @@ class MovimientoInventarioController extends Controller
     {
         $data = $request->validated();
 
-        $movimiento = DB::transaction(function () use ($data) {
-            $movimiento = MovimientoInventario::create($data);
+        DB::statement('CALL sp_registrar_movimiento_inventario(?, ?, ?, ?, ?, ?, ?, ?, ?)', [
+            $data['id_insumo'],
+            $data['tipo_movimiento'],
+            $data['cantidad'],
+            $data['costo_unitario'],
+            $data['fecha_movimiento'] ?? null,
+            $data['origen_modulo'],
+            $data['referencia_id'] ?? null,
+            $data['id_usuario'],
+            $data['observacion'] ?? null,
+        ]);
 
-            $insumo = Insumo::findOrFail($data['id_insumo']);
-
-            if ($data['tipo_movimiento'] === 'entrada') {
-                $insumo->increment('stock_actual', $data['cantidad']);
-            } elseif ($data['tipo_movimiento'] === 'salida') {
-                $insumo->decrement('stock_actual', $data['cantidad']);
-            }
-
-            return $movimiento;
-        });
+        $movimiento = MovimientoInventario::latest('id')->first();
 
         return response()->json(['data' => $movimiento], 201);
     }
